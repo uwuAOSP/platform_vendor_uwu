@@ -121,6 +121,8 @@ func (g *Module) DepsMutator(ctx android.BottomUpMutatorContext) {
 			ctx.AddFarVariationDependencies(ctx.Config().BuildOSTarget.Variations(),
 				hostToolDepTag, g.properties.Tools...)
 		}
+		// Every uwu_generator rule runs inside sbox.
+		ctx.AddHostToolDependencies("sbox")
 	}
 }
 

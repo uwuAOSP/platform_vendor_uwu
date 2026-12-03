@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/google/blueprint"
+	"github.com/google/blueprint/pathtools"
 	"github.com/google/blueprint/proptools"
 
 	"android/soong/android"
@@ -144,6 +145,10 @@ func kernelFactory() android.Module {
 	android.InitAndroidArchModule(m, android.DeviceSupported, android.MultilibFirst)
 	android.AddLoadHook(m, m.createModuleInstallers)
 	return m
+}
+
+func (m *kernelModule) DepsMutator(ctx android.BottomUpMutatorContext) {
+	ctx.AddHostToolDependencies("dir_to_depfile")
 }
 
 func (m *kernelModule) createModuleInstallers(ctx android.LoadHookContext) {
@@ -447,11 +452,6 @@ func (m *kernelModule) generateSource(ctx android.ModuleContext) {
 		ctx.PropertyErrorf("prebuilt_modules", "is only valid for prebuilt kernels")
 	}
 	m.configureAutofdo(ctx, kernelDir, arch)
-	if proptools.String(m.properties.Rbe_wrapper) != "" {
-		if ctx.Config().Getenv("TOP") == "" {
-			ctx.PropertyErrorf("rbe_wrapper", "requires TOP to be set")
-		}
-	}
 	if ctx.Failed() {
 		return
 	}
@@ -478,31 +478,24 @@ func (m *kernelModule) generateSource(ctx android.ModuleContext) {
 	buildRoot := android.PathForModuleOut(ctx, "kernel_build")
 	configOut := buildRoot.Join(ctx, ".config")
 	m.config = android.OptionalPathForPath(configOut)
-	top := ctx.Config().Getenv("TOP")
-	absolutePath := func(path string) string {
-		if filepath.IsAbs(path) || top == "" {
-			return path
-		}
-		return filepath.Join(top, path)
-	}
 
 	configRule := android.NewRuleBuilder(pctx, ctx).SandboxDisabled()
-	configCmd := configRule.Command().Text("set -e;")
+	configCmd := configRule.Command().Text(`set -e; SRC_TOP="$PWD";`)
 	configCmd.Text("rm -rf").Text(buildRoot.String()).Text("&& mkdir -p").Text(buildRoot.String()).Text("&&")
 	configCmd.Text("cp").Input(configInputs[0]).Text(configOut.String()).Text("&&")
 	configCmd.Text(m.makeInvocation(ctx, kernelSource.String(), buildRoot.String(), arch, "olddefconfig"))
 	if proptools.Bool(m.properties.Config.Merge_at_once) && len(configInputs) > 1 {
 		fragments := configInputs[1:].Strings()
 		for i, fragment := range fragments {
-			fragments[i] = absolutePath(fragment)
+			fragments[i] = topRelativePath(fragment)
 		}
 		configCmd.Text("&&").Textf("cd %s && %s/scripts/kconfig/merge_config.sh -m -O %s %s %s",
-			absolutePath(buildRoot.String()), absolutePath(kernelSource.String()), absolutePath(buildRoot.String()), absolutePath(configOut.String()), strings.Join(fragments, " "))
+			topRelativePath(buildRoot.String()), topRelativePath(kernelSource.String()), topRelativePath(buildRoot.String()), topRelativePath(configOut.String()), strings.Join(fragments, " "))
 		configCmd.Text("&&").Text(m.makeInvocation(ctx, kernelSource.String(), buildRoot.String(), arch, "olddefconfig"))
 	} else {
 		for _, fragment := range configInputs[1:] {
 			configCmd.Text("&&").Textf("cd %s && %s/scripts/kconfig/merge_config.sh -m -O %s %s %s",
-				absolutePath(buildRoot.String()), absolutePath(kernelSource.String()), absolutePath(buildRoot.String()), absolutePath(configOut.String()), absolutePath(fragment.String()))
+				topRelativePath(buildRoot.String()), topRelativePath(kernelSource.String()), topRelativePath(buildRoot.String()), topRelativePath(configOut.String()), topRelativePath(fragment.String()))
 			configCmd.Text("&&").Text(m.makeInvocation(ctx, kernelSource.String(), buildRoot.String(), arch, "olddefconfig"))
 		}
 	}
@@ -522,7 +515,7 @@ func (m *kernelModule) generateSource(ctx android.ModuleContext) {
 		actionInputs = append(actionInputs, m.autofdoProfile.Path())
 	}
 	imageRule := android.NewRuleBuilder(pctx, ctx).SandboxDisabled()
-	imageCmd := imageRule.Command().Text("set -e;").Text(m.makeInvocation(ctx, kernelSource.String(), buildRoot.String(), arch, imageName))
+	imageCmd := imageRule.Command().Text(`set -e; SRC_TOP="$PWD";`).Text(m.makeInvocation(ctx, kernelSource.String(), buildRoot.String(), arch, imageName))
 	imageCmd.Text("&& if [ -d").Text(filepath.Join(kernelSource.String(), "arch", arch, "boot", "dts")).Text("]; then")
 	imageCmd.Text(m.makeInvocation(ctx, kernelSource.String(), buildRoot.String(), arch, "dtbs")).Text("; fi && mkdir -p").Text(filepath.Dir(imageOut.String()))
 	imageCmd.Text("&& cp").Text(filepath.Join(buildRoot.String(), "arch", arch, "boot", imageName)).Output(imageOut)
@@ -568,7 +561,7 @@ func (m *kernelModule) configureAutofdo(ctx android.ModuleContext, kernelDir, ar
 		}
 		profile = filepath.Join(kernelDir, "gki", gkiArch, "afdo", "kernel.afdo")
 	}
-	paths, err := ctx.GlobWithDeps(profile, nil)
+	paths, err := ctx.Glob(pathtools.GlobArgs{Pattern: profile})
 	if err != nil {
 		ctx.PropertyErrorf("autofdo_profile", "unable to find %q: %s", profile, err)
 		return
@@ -599,7 +592,7 @@ func (m *kernelModule) buildQcomDeviceTrees(ctx android.ModuleContext, source, b
 	mergeScript := android.PathForSource(ctx, "vendor/uwu/build/tools/merge_dtbs.py")
 
 	rule := android.NewRuleBuilder(pctx, ctx).SandboxDisabled()
-	cmd := rule.Command().Text("set -e; rm -rf").Text(baseDir.String()).Text(workDir.String()).Text(mergedDir.String())
+	cmd := rule.Command().Text(`set -e; SRC_TOP="$PWD"; rm -rf`).Text(baseDir.String()).Text(workDir.String()).Text(mergedDir.String())
 	cmd.Text("&& mkdir -p").Text(baseDir.String()).Text(workDir.String()).Text(mergedDir.String())
 	cmd.Text("&&").Text(m.makeInvocation(ctx, source, buildRoot, arch, target))
 	cmd.Text("&& cp -a").Text(dtsDir + "/.").Text(workDir.String())
@@ -644,7 +637,7 @@ func (m *kernelModule) buildSourceStamp(ctx android.ModuleContext, sourceRoots [
 			ctx.PropertyErrorf("modules.external_module_root", "must be a source-root-relative directory")
 			continue
 		}
-		entries, err := ctx.GlobWithDeps(filepath.Join(root, "*"), nil)
+		entries, err := ctx.Glob(pathtools.GlobArgs{Pattern: filepath.Join(root, "*")})
 		if err != nil {
 			ctx.ModuleErrorf("unable to track kernel source directory %q: %s", root, err)
 			continue
@@ -693,7 +686,7 @@ func (m *kernelModule) buildHeaders(ctx android.ModuleContext, source, arch stri
 	headersOut := android.PathForModuleOut(ctx, "headers")
 	stamp := android.PathForModuleOut(ctx, "headers.timestamp")
 	rule := android.NewRuleBuilder(pctx, ctx).SandboxDisabled()
-	cmd := rule.Command().Text("set -e; rm -rf").Text(buildOut.String()).Text(headersOut.String())
+	cmd := rule.Command().Text(`set -e; SRC_TOP="$PWD"; rm -rf`).Text(buildOut.String()).Text(headersOut.String())
 	cmd.Text("&& mkdir -p").Text(buildOut.String()).Text(headersOut.String())
 	cmd.Text("&&").Text(m.makeInvocation(ctx, source, buildOut.String(), arch, "INSTALL_HDR_PATH="+topRelativePath(android.PathForModuleOut(ctx, "headers", "usr").String())+" headers_install"))
 	cmd.Text("&& vendor/uwu/build/tools/clean_headers.sh").Text(headersOut.String())
@@ -781,8 +774,9 @@ func (m *kernelModule) kernelInputs(ctx android.ModuleContext, kernelDir string)
 	patterns := m.properties.Srcs
 	var inputs android.Paths
 	for _, pattern := range patterns {
-		paths, err := ctx.GlobWithDeps(filepath.Join(kernelDir, pattern), []string{
-			filepath.Join(kernelDir, ".git", "**/*"),
+		paths, err := ctx.Glob(pathtools.GlobArgs{
+			Pattern:  filepath.Join(kernelDir, pattern),
+			Excludes: []string{filepath.Join(kernelDir, ".git", "**/*")},
 		})
 		if err != nil {
 			ctx.PropertyErrorf("srcs", "unable to glob %q: %s", pattern, err)
@@ -816,14 +810,14 @@ func (m *kernelModule) configPath(ctx android.ModuleContext, kernelDir, arch, co
 
 func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, arch, target string) string {
 	makeCommand := proptools.StringDefault(m.properties.Make_command, "prebuilts/build-tools/linux-x86/bin/make")
-	top := ctx.Config().Getenv("TOP")
-	absoluteToolPath := func(path string) string {
-		if filepath.IsAbs(path) || top == "" {
-			return path
-		}
-		return filepath.Join(top, path)
+	// Paths are resolved by the shell at execution time so that the build does
+	// not depend on the TOP environment variable, which Soong no longer allows.
+	// Values that end up in a shell word are double quoted so that $PWD expands
+	// and paths containing spaces stay intact.
+	quotedToolPath := func(path string) string {
+		return `"` + topRelativePath(path) + `"`
 	}
-	makeCommand = absoluteToolPath(makeCommand)
+	makeCommand = quotedToolPath(makeCommand)
 	jobs := (runtime.NumCPU() + 2) * 3 / 2
 	if m.properties.Build_jobs != nil {
 		jobs = int(*m.properties.Build_jobs)
@@ -832,19 +826,25 @@ func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, ar
 		ctx.PropertyErrorf("build_jobs", "must be greater than zero")
 		jobs = 1
 	}
-	source = absoluteToolPath(source)
+	source = quotedToolPath(source)
 	clangPath := proptools.String(m.properties.Clang_path)
 	if clangPath == "" {
 		version := proptools.String(m.properties.Clang_version)
 		if version == "" {
-			version = ctx.Config().Getenv("LLVM_AOSP_PREBUILTS_VERSION")
+			version = ctx.Config().Getenv("LLVM_PREBUILTS_VERSION")
 		}
-		version = proptools.StringDefault(&version, "clang-stable")
+		if version == "" {
+			// Match the version the rest of the build uses for the
+			// selected release instead of relying on an exported
+			// environment variable. The fallback only applies when the
+			// release config does not define RELEASE_BUILD_CLANG_VERSION.
+			version = ctx.Config().ReleaseBuildClangVersion("clang-r596125")
+		}
 		clangPath = filepath.Join("prebuilts/clang/host/linux-x86", version)
 	}
 	rustVersion := proptools.String(m.properties.Rust_version)
 	if rustVersion == "" {
-		rustVersion = ctx.Config().Getenv("RUST_AOSP_PREBUILTS_VERSION")
+		rustVersion = ctx.Config().Getenv("RUST_PREBUILTS_VERSION")
 	}
 	paths := []string{
 		filepath.Join(clangPath, "bin"),
@@ -856,21 +856,27 @@ func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, ar
 		paths = append(paths, filepath.Join("prebuilts/rust-toolchain/linux-x86", rustVersion, "bin"))
 	}
 	for i, path := range paths {
-		paths[i] = absoluteToolPath(path)
+		paths[i] = topRelativePath(path)
 	}
 	flags := []string{
 		"LLVM=1", "LLVM_IAS=1",
 		// The host dtc module is not built during the early kernel phase.
-		"DTC_EXT=" + absoluteToolPath("prebuilts/kernel-build-tools/linux-x86/bin/dtc"),
-		"LZ4=" + absoluteToolPath("prebuilts/kernel-build-tools/linux-x86/bin/lz4"),
-		"LEX=" + absoluteToolPath("prebuilts/build-tools/linux-x86/bin/flex"),
-		"YACC=" + absoluteToolPath("prebuilts/build-tools/linux-x86/bin/bison"),
-		"M4=" + absoluteToolPath("prebuilts/build-tools/linux-x86/bin/m4"),
-		"PAHOLE=" + absoluteToolPath("prebuilts/kernel-build-tools/linux-x86/bin/pahole"),
-		"LIBCLANG_PATH=" + absoluteToolPath(filepath.Join(clangPath, "lib")),
+		"DTC_EXT=" + quotedToolPath("prebuilts/kernel-build-tools/linux-x86/bin/dtc"),
+		"LZ4=" + quotedToolPath("prebuilts/kernel-build-tools/linux-x86/bin/lz4"),
+		"LEX=" + quotedToolPath("prebuilts/build-tools/linux-x86/bin/flex"),
+		"YACC=" + quotedToolPath("prebuilts/build-tools/linux-x86/bin/bison"),
+		"M4=" + quotedToolPath("prebuilts/build-tools/linux-x86/bin/m4"),
+		"PAHOLE=" + quotedToolPath("prebuilts/kernel-build-tools/linux-x86/bin/pahole"),
+		"LIBCLANG_PATH=" + quotedToolPath(filepath.Join(clangPath, "lib")),
 	}
-	flags = append(flags, m.properties.Make_flags...)
-	flags = append(flags, m.properties.Additional_flags...)
+	// User supplied flags still need shell escaping, but the generated path
+	// flags above must not be escaped or $PWD would not expand.
+	for _, flag := range m.properties.Make_flags {
+		flags = append(flags, proptools.ShellEscape(flag))
+	}
+	for _, flag := range m.properties.Additional_flags {
+		flags = append(flags, proptools.ShellEscape(flag))
+	}
 	triple := proptools.String(m.properties.Clang_triple)
 	if triple == "" {
 		switch arch {
@@ -897,19 +903,19 @@ func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, ar
 	compiler := proptools.StringDefault(m.properties.Cc, "clang")
 	environment := []string{"PATH=" + strings.Join(paths, ":") + ":$PATH"}
 	if rbeWrapper := proptools.String(m.properties.Rbe_wrapper); rbeWrapper != "" {
-		compiler = absoluteToolPath("vendor/uwu/build/tools/kernel_rbe_cc.sh") + " " + compiler
+		compiler = `"` + topRelativePath("vendor/uwu/build/tools/kernel_rbe_cc.sh") + " " + compiler + `"`
 		environment = append(environment,
-			"RBE_exec_root="+proptools.ShellEscape(top),
+			`RBE_exec_root="$SRC_TOP"`,
 			"KERNEL_RBE_WRAPPER="+proptools.ShellEscape(rbeWrapper),
 		)
 	}
 	flags = append(flags,
 		"CC="+compiler,
 		"LD="+proptools.StringDefault(m.properties.Ld, "ld.lld"),
-		"PERL5LIB="+absoluteToolPath("prebuilts/tools-lineage/common/perl-base"),
+		"PERL5LIB="+quotedToolPath("prebuilts/tools-lineage/common/perl-base"),
 	)
 	if m.autofdoProfile.Valid() {
-		flags = append(flags, "CLANG_AUTOFDO_PROFILE="+m.autofdoProfile.Path().String())
+		flags = append(flags, "CLANG_AUTOFDO_PROFILE="+quotedToolPath(m.autofdoProfile.Path().String()))
 	}
 	for _, assignment := range m.properties.Environment {
 		name, value, ok := strings.Cut(assignment, "=")
@@ -920,15 +926,19 @@ func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, ar
 		environment = append(environment, name+"="+proptools.ShellEscape(value))
 	}
 	return fmt.Sprintf("%s %s -j%d -C %s O=%s ARCH=%s %s %s",
-		strings.Join(environment, " "), makeCommand, jobs, source, absoluteToolPath(out), arch,
-		strings.Join(proptools.ShellEscapeList(flags), " "), target)
+		strings.Join(environment, " "), makeCommand, jobs, source, quotedToolPath(out), arch,
+		strings.Join(flags, " "), target)
 }
 
+// topRelativePath returns a path that the shell expands to an absolute path
+// below the source tree. Rules using it must set SRC_TOP=$PWD before running
+// any command that changes directory, so that later expansions still point at
+// the top of the tree.
 func topRelativePath(path string) string {
 	if filepath.IsAbs(path) {
 		return path
 	}
-	return "$PWD/" + path
+	return "$SRC_TOP/" + path
 }
 
 func (m *kernelModule) applyLto(cmd *android.RuleBuilderCommand, source, config string) {
@@ -963,7 +973,7 @@ func (m *kernelModule) buildDeviceTree(ctx android.ModuleContext, source, buildR
 	target = proptools.StringDefault(props.Target, target)
 	output := android.PathForModuleOut(ctx, tag, name)
 	rule := android.NewRuleBuilder(pctx, ctx).SandboxDisabled()
-	cmd := rule.Command().Text("set -e;")
+	cmd := rule.Command().Text(`set -e; SRC_TOP="$PWD";`)
 	if custom := proptools.String(props.Custom_command); custom != "" {
 		expanded, err := android.Expand(custom, func(name string) (string, error) {
 			switch name {
@@ -1026,7 +1036,7 @@ func (m *kernelModule) buildModules(ctx android.ModuleContext, source, buildRoot
 	staging := android.PathForModuleOut(ctx, "modules_staging")
 	output := android.PathForModuleOut(ctx, "kernel_modules.zip")
 	rule := android.NewRuleBuilder(pctx, ctx).SandboxDisabled()
-	cmd := rule.Command().Text("set -e; rm -rf").Text(staging.String()).Text("&& mkdir -p").Text(staging.String()).Text("&&")
+	cmd := rule.Command().Text(`set -e; SRC_TOP="$PWD"; rm -rf`).Text(staging.String()).Text("&& mkdir -p").Text(staging.String()).Text("&&")
 	targets := m.properties.Modules.Build_targets
 	if len(targets) == 0 {
 		targets = []string{"modules"}
