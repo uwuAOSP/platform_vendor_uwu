@@ -17,13 +17,14 @@ package generator
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/google/blueprint"
+	"github.com/google/blueprint/pathtools"
 	"github.com/google/blueprint/proptools"
 
 	"android/soong/android"
-	"path/filepath"
 )
 
 func init() {
@@ -206,19 +207,11 @@ func (g *Module) GenerateAndroidBuildActions(ctx android.ModuleContext) {
 	for _, dep_file := range g.properties.Dep_files {
 		dep_file = uwuExpandVariables(ctx, dep_file)
 		globPath := filepath.Join(depRoot, dep_file)
-		paths, err := ctx.GlobWithDeps(globPath, nil)
-		if err != nil {
-			ctx.ModuleErrorf("unable to glob %s: %s", globPath, err.Error())
-			return
-		}
-		for _, path := range paths {
-			if strings.HasSuffix(path, "/") {
-				// Glob results for directories are suffixed with "/"; skip them since
-				// sbox can only copy files, not directories, into the sandbox.
-				continue
-			}
-			g.inputDeps = append(g.inputDeps, android.PathForSourceRelaxed(ctx, path))
-		}
+		g.inputDeps = append(g.inputDeps,
+			ctx.GlobFilesOutsideModuleDir(pathtools.GlobArgs{Pattern: globPath})...)
+	}
+	if ctx.Failed() {
+		return
 	}
 
 	cmd := uwuExpandVariables(ctx, String(g.properties.Cmd))
