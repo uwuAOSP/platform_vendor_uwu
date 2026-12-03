@@ -27,14 +27,16 @@ WITH_GMS_COMMS_SUITE := $(UWU_SUPPORTS_TELEPHONY)
 $(call inherit-product-if-exists, vendor/extra/product.mk)
 
 # uwuAOSP components
-PRODUCT_PACKAGES += \
-    Updater \
-    uwuSettingsExt \
-    uwuClock \
-    CatShare \
-    Kotj \
-    uwuPrism \
-    ThemePicker
+#PRODUCT_PACKAGES += \
+#    Updater \
+#    uwuSettingsExt \
+#    uwuClock \
+#    CatShare \
+#    Kotj \
+#    uwuPrism \
+#    ThemePicker
+
+PRODUCT_PACKAGES += ThemePicker
 
 # Lineage interfaces
 PRODUCT_PACKAGES += \
@@ -158,14 +160,14 @@ PRODUCT_PACKAGES += \
 
 # Face Unlock
 ifneq ($(TARGET_USES_NATIVE_FACEUNLOCK),true)
-PRODUCT_PACKAGES += \
-    ParanoidSense
+#PRODUCT_PACKAGES += \
+#    ParanoidSense
 
-PRODUCT_SYSTEM_EXT_PROPERTIES += \
-    ro.face.sense_service=true
+#PRODUCT_SYSTEM_EXT_PROPERTIES += \
+#    ro.face.sense_service=true
 
-PRODUCT_COPY_FILES += \
-    frameworks/native/data/etc/android.hardware.biometrics.face.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/android.hardware.biometrics.face.xml
+#PRODUCT_COPY_FILES += \
+#    frameworks/native/data/etc/android.hardware.biometrics.face.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/android.hardware.biometrics.face.xml
 endif
 
 # Pixel compatibility resources
@@ -179,12 +181,12 @@ PRODUCT_PACKAGE_OVERLAYS += \
 $(call inherit-product, vendor/uwu/config/extra_tools.mk)
 
 # GMS
-include vendor/uwu/config/pixel.mk
+#include vendor/uwu/config/pixel.mk
 
 # Pixel Weather
-PRODUCT_PACKAGES += \
-    WeatherPixelPrebuilt_10006113 \
-    default-permissions_pixelweather
+#PRODUCT_PACKAGES += \
+#    WeatherPixelPrebuilt_10006113 \
+#    default-permissions_pixelweather
 
 # Touchscreen gestures
 PRODUCT_PACKAGES += \
@@ -192,15 +194,15 @@ PRODUCT_PACKAGES += \
     uwuCaptiveServerOverlay
 
 # TouchGesture
-PRODUCT_PACKAGES += \
-    TouchGestures
+#PRODUCT_PACKAGES += \
+#    TouchGestures
 
 # Overlay
 PRODUCT_PACKAGES += \
     FrameworkOverlayUwU \
     SettingsOverlayUwU
 
-$(call inherit-product, vendor/uwu-translations/translations.mk)
+#$(call inherit-product, vendor/uwu-translations/translations.mk)
 
 $(call inherit-product, vendor/uwu/overlay/rro_packages/PUI/pui_system_icons.mk)
 
@@ -272,7 +274,7 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGE_OVERLAYS += vendor/uwu/overlay/wifionly
 endif
 
-include vendor/uwu-versions/version.mk
+#include vendor/uwu-versions/version.mk
 
 -include vendor/uwu-priv/keys/keys.mk
 
