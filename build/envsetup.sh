@@ -3,6 +3,7 @@ export aosp_target_release="$(sed -n '/name: "aosp_current"/,/}/s/.*target: "\([
 
 RUST_VERSION=$(grep 'RustDefaultVersion =' ${ANDROID_BUILD_TOP}/build/soong/rust/config/global.go | awk '{print $3}' | awk -F '"' '{print $2}')
 export RUST_AOSP_PREBUILTS_VERSION="${RUST_VERSION}"
+export RUST_PREBUILTS_VERSION="${RUST_VERSION}"
 
 export PATH="${ANDROID_BUILD_TOP}/uwuCLI/meow/bin:${ANDROID_BUILD_TOP}/uwuCLI:${PATH}"
 
