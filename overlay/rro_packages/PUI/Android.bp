@@ -1,391 +1,343 @@
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeAPPDetailsIcon",
-    manifest: "overlays/PUIThemeAPPDetailsIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeAPPDetailsIcon/res"],
+    name: "UwUPUIOverlay_settings_app_details",
+    manifest: "overlays/settings_app_details/AndroidManifest.xml",
+    resource_dirs: ["overlays/settings_app_details/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeAPPLockLauncherIcon",
-    manifest: "overlays/PUIThemeAPPLockLauncherIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeAPPLockLauncherIcon/res"],
+    name: "UwUPUIOverlay_framework_app_controls",
+    manifest: "overlays/framework_app_controls/AndroidManifest.xml",
+    resource_dirs: ["overlays/framework_app_controls/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeAluminumOSQuickPanelIcon",
-    manifest: "overlays/PUIThemeAluminumOSQuickPanelIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeAluminumOSQuickPanelIcon/res"],
+    name: "UwUPUIOverlay_systemui_media_qs",
+    manifest: "overlays/systemui_media_qs/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_media_qs/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeAluminumOSSettingIcon",
-    manifest: "overlays/PUIThemeAluminumOSSettingIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeAluminumOSSettingIcon/res"],
+    name: "UwUPUIOverlay_settings_media_devices",
+    manifest: "overlays/settings_media_devices/AndroidManifest.xml",
+    resource_dirs: ["overlays/settings_media_devices/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeAndroidLOGOIcon",
-    manifest: "overlays/PUIThemeAndroidLOGOIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeAndroidLOGOIcon/res"],
+    name: "UwUPUIOverlay_framework_platform_logo",
+    manifest: "overlays/framework_platform_logo/AndroidManifest.xml",
+    resource_dirs: ["overlays/framework_platform_logo/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeAndroidQuickPanelIcon",
-    manifest: "overlays/PUIThemeAndroidQuickPanelIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeAndroidQuickPanelIcon/res"],
+    name: "UwUPUIOverlay_framework_qs",
+    manifest: "overlays/framework_qs/AndroidManifest.xml",
+    resource_dirs: ["overlays/framework_qs/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeAndroidStatIcon",
-    manifest: "overlays/PUIThemeAndroidStatIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeAndroidStatIcon/res"],
+    name: "UwUPUIOverlay_framework_status",
+    manifest: "overlays/framework_status/AndroidManifest.xml",
+    resource_dirs: ["overlays/framework_status/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeBrightIcon",
-    manifest: "overlays/PUIThemeBrightIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeBrightIcon/res"],
+    name: "UwUPUIOverlay_systemui_brightness",
+    manifest: "overlays/systemui_brightness/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_brightness/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeBubbleIcon",
-    manifest: "overlays/PUIThemeBubbleIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeBubbleIcon/res"],
+    name: "UwUPUIOverlay_systemui_bubbles",
+    manifest: "overlays/systemui_bubbles/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_bubbles/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeDarkThemeIcon",
-    manifest: "overlays/PUIThemeDarkThemeIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeDarkThemeIcon/res"],
+    name: "UwUPUIOverlay_settings_dark_theme",
+    manifest: "overlays/settings_dark_theme/AndroidManifest.xml",
+    resource_dirs: ["overlays/settings_dark_theme/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeFingerprintIcon",
-    manifest: "overlays/PUIThemeFingerprintIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeFingerprintIcon/res"],
+    name: "UwUPUIOverlay_systemui_fingerprint",
+    manifest: "overlays/systemui_fingerprint/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_fingerprint/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeLockScreenIcon",
-    manifest: "overlays/PUIThemeLockScreenIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeLockScreenIcon/res"],
+    name: "UwUPUIOverlay_systemui_keyguard_lock",
+    manifest: "overlays/systemui_keyguard_lock/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_keyguard_lock/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeLunarisAOSPVolumeIcon",
-    manifest: "overlays/PUIThemeLunarisAOSPVolumeIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeLunarisAOSPVolumeIcon/res"],
+    name: "UwUPUIOverlay_systemui_wifi_disconnected",
+    manifest: "overlays/systemui_wifi_disconnected/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_wifi_disconnected/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeMIADBrightIcon",
-    manifest: "overlays/PUIThemeMIADBrightIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeMIADBrightIcon/res"],
+    name: "UwUPUIOverlay_systemui_one_handed",
+    manifest: "overlays/systemui_one_handed/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_one_handed/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeMIADStatIcon",
-    manifest: "overlays/PUIThemeMIADStatIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeMIADStatIcon/res"],
+    name: "UwUPUIOverlay_framework_power_menu",
+    manifest: "overlays/framework_power_menu/AndroidManifest.xml",
+    resource_dirs: ["overlays/framework_power_menu/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeNeotericOSBrightnessIcon",
-    manifest: "overlays/PUIThemeNeotericOSBrightnessIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeNeotericOSBrightnessIcon/res"],
+    name: "UwUPUIOverlay_systemui_power_menu",
+    manifest: "overlays/systemui_power_menu/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_power_menu/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeNoInternetWifiSignal",
-    manifest: "overlays/PUIThemeNoInternetWifiSignal/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeNoInternetWifiSignal/res"],
+    name: "UwUPUIOverlay_systemui_privacy",
+    manifest: "overlays/systemui_privacy/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_privacy/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeOneHandedIcon",
-    manifest: "overlays/PUIThemeOneHandedIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeOneHandedIcon/res"],
+    name: "UwUPUIOverlay_settings_permissions",
+    manifest: "overlays/settings_permissions/AndroidManifest.xml",
+    resource_dirs: ["overlays/settings_permissions/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemePowerPanelIconFramework",
-    manifest: "overlays/PUIThemePowerPanelIconFramework/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemePowerPanelIconFramework/res"],
+    name: "UwUPUIOverlay_framework_signal",
+    manifest: "overlays/framework_signal/AndroidManifest.xml",
+    resource_dirs: ["overlays/framework_signal/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemePowerPanelIconSystemUI",
-    manifest: "overlays/PUIThemePowerPanelIconSystemUI/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemePowerPanelIconSystemUI/res"],
+    name: "UwUPUIOverlay_systemui_mobile_signal",
+    manifest: "overlays/systemui_mobile_signal/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_mobile_signal/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemePrivacyIcon",
-    manifest: "overlays/PUIThemePrivacyIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemePrivacyIcon/res"],
+    name: "UwUPUIOverlay_systemui_mobile_type_size",
+    manifest: "overlays/systemui_mobile_type_size/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_mobile_type_size/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeSettingsPermissionsIcon",
-    manifest: "overlays/PUIThemeSettingsPermissionsIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeSettingsPermissionsIcon/res"],
+    name: "UwUPUIOverlay_systemui_mobile_type",
+    manifest: "overlays/systemui_mobile_type/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_mobile_type/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeSignalIcon",
-    manifest: "overlays/PUIThemeSignalIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeSignalIcon/res"],
+    name: "UwUPUIOverlay_systemui_call_indicators",
+    manifest: "overlays/systemui_call_indicators/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_call_indicators/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeSignalIconA16QPRBeta",
-    manifest: "overlays/PUIThemeSignalIconA16QPRBeta/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeSignalIconA16QPRBeta/res"],
+    name: "UwUPUIOverlay_launcher_navigation",
+    manifest: "overlays/launcher_navigation/AndroidManifest.xml",
+    resource_dirs: ["overlays/launcher_navigation/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeSignalLOGOA16QPRBeta",
-    manifest: "overlays/PUIThemeSignalLOGOA16QPRBeta/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeSignalLOGOA16QPRBeta/res"],
+    name: "UwUPUIOverlay_systemui_keyguard_shortcuts",
+    manifest: "overlays/systemui_keyguard_shortcuts/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_keyguard_shortcuts/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeSignalLogoIcon",
-    manifest: "overlays/PUIThemeSignalLogoIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeSignalLogoIcon/res"],
+    name: "UwUPUIOverlay_systemui_qs",
+    manifest: "overlays/systemui_qs/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_qs/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeSonyHDIcon",
-    manifest: "overlays/PUIThemeSonyHDIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeSonyHDIcon/res"],
+    name: "UwUPUIOverlay_systemui_screen_record",
+    manifest: "overlays/systemui_screen_record/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_screen_record/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeSysbarIconAOSP",
-    manifest: "overlays/PUIThemeSysbarIconAOSP/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeSysbarIconAOSP/res"],
+    name: "UwUPUIOverlay_systemui_status",
+    manifest: "overlays/systemui_status/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_status/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeSystemUILockScreenIcon",
-    manifest: "overlays/PUIThemeSystemUILockScreenIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeSystemUILockScreenIcon/res"],
+    name: "UwUPUIOverlay_systemui_volume",
+    manifest: "overlays/systemui_volume/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_volume/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeSystemUIQuickPanelIcon",
-    manifest: "overlays/PUIThemeSystemUIQuickPanelIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeSystemUIQuickPanelIcon/res"],
+    name: "UwUPUIOverlay_systemui_qs_extra",
+    manifest: "overlays/systemui_qs_extra/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_qs_extra/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeSystemUIScreenRecordeIcon",
-    manifest: "overlays/PUIThemeSystemUIScreenRecordeIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeSystemUIScreenRecordeIcon/res"],
+    name: "UwUPUIOverlay_systemui_ringer",
+    manifest: "overlays/systemui_ringer/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_ringer/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeSystemUIStatIcon",
-    manifest: "overlays/PUIThemeSystemUIStatIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeSystemUIStatIcon/res"],
+    name: "UwUPUIOverlay_settings_private_dns",
+    manifest: "overlays/settings_private_dns/AndroidManifest.xml",
+    resource_dirs: ["overlays/settings_private_dns/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeVolumePanelIcon",
-    manifest: "overlays/PUIThemeVolumePanelIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeVolumePanelIcon/res"],
+    name: "UwUPUIOverlay_framework_usb",
+    manifest: "overlays/framework_usb/AndroidManifest.xml",
+    resource_dirs: ["overlays/framework_usb/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemedLineagesBrightIcon",
-    manifest: "overlays/PUIThemedLineagesBrightIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemedLineagesBrightIcon/res"],
+    name: "UwUPUIOverlay_systemui_qs_utilities",
+    manifest: "overlays/systemui_qs_utilities/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_qs_utilities/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemedLineagesQuickPanelIcon",
-    manifest: "overlays/PUIThemedLineagesQuickPanelIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemedLineagesQuickPanelIcon/res"],
+    name: "UwUPUIOverlay_settings_icons",
+    manifest: "overlays/settings_icons/AndroidManifest.xml",
+    resource_dirs: ["overlays/settings_icons/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemedLineagesRingIcon",
-    manifest: "overlays/PUIThemedLineagesRingIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemedLineagesRingIcon/res"],
+    name: "UwUPUIOverlay_settings_category_icons",
+    manifest: "overlays/settings_category_icons/AndroidManifest.xml",
+    resource_dirs: ["overlays/settings_category_icons/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemedLineagesSettingsIcon",
-    manifest: "overlays/PUIThemedLineagesSettingsIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemedLineagesSettingsIcon/res"],
+    name: "UwUPUIOverlay_settings_connectivity",
+    manifest: "overlays/settings_connectivity/AndroidManifest.xml",
+    resource_dirs: ["overlays/settings_connectivity/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemedLineagesUSBAndroidIcons",
-    manifest: "overlays/PUIThemedLineagesUSBAndroidIcons/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemedLineagesUSBAndroidIcons/res"],
+    name: "UwUPUIOverlay_launcher_icons",
+    manifest: "overlays/launcher_icons/AndroidManifest.xml",
+    resource_dirs: ["overlays/launcher_icons/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemedNX1SettingsIcon",
-    manifest: "overlays/PUIThemedNX1SettingsIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemedNX1SettingsIcon/res"],
+    name: "UwUPUIOverlay_settings_uwu_features",
+    manifest: "overlays/settings_uwu_features/AndroidManifest.xml",
+    resource_dirs: ["overlays/settings_uwu_features/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemedQSIconCrd",
-    manifest: "overlays/PUIThemedQSIconCrd/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemedQSIconCrd/res"],
+    name: "UwUPUIOverlay_settingsext_icons",
+    manifest: "overlays/settingsext_icons/AndroidManifest.xml",
+    resource_dirs: ["overlays/settingsext_icons/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemedSettingsIcon",
-    manifest: "overlays/PUIThemedSettingsIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemedSettingsIcon/res"],
+    name: "UwUPUIOverlay_systemui_uwu_features",
+    manifest: "overlays/systemui_uwu_features/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_uwu_features/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemedSettingsIconBaklava",
-    manifest: "overlays/PUIThemedSettingsIconBaklava/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemedSettingsIconBaklava/res"],
+    name: "UwUPUIOverlay_framework_battery_paths",
+    manifest: "overlays/framework_battery_paths/AndroidManifest.xml",
+    resource_dirs: ["overlays/framework_battery_paths/res"],
     certificate: "platform",
     product_specific: true,
 }
 
 runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemedSettingsIconCrd",
-    manifest: "overlays/PUIThemedSettingsIconCrd/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemedSettingsIconCrd/res"],
-    certificate: "platform",
-    product_specific: true,
-}
-
-runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemedcrDroidHomeIcon",
-    manifest: "overlays/PUIThemedcrDroidHomeIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemedcrDroidHomeIcon/res"],
-    certificate: "platform",
-    product_specific: true,
-}
-
-runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeduwuAOSPSettingsIcon",
-    manifest: "overlays/PUIThemeduwuAOSPSettingsIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeduwuAOSPSettingsIcon/res"],
-    certificate: "platform",
-    product_specific: true,
-}
-
-runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeuwuAOSPExpandSettingsIcon",
-    manifest: "overlays/PUIThemeuwuAOSPExpandSettingsIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeuwuAOSPExpandSettingsIcon/res"],
-    certificate: "platform",
-    product_specific: true,
-}
-
-runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThemeuwuAOSPSystemUIIcon",
-    manifest: "overlays/PUIThemeuwuAOSPSystemUIIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThemeuwuAOSPSystemUIIcon/res"],
-    certificate: "platform",
-    product_specific: true,
-}
-
-runtime_resource_overlay {
-    name: "PuiSystemIcon_PUIThmemBatteryIcon",
-    manifest: "overlays/PUIThmemBatteryIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PUIThmemBatteryIcon/res"],
-    certificate: "platform",
-    product_specific: true,
-}
-
-runtime_resource_overlay {
-    name: "PuiSystemIcon_PuiThemeMIADBatteryIcon",
-    manifest: "overlays/PuiThemeMIADBatteryIcon/AndroidManifest.xml",
-    resource_dirs: ["overlays/PuiThemeMIADBatteryIcon/res"],
+    name: "UwUPUIOverlay_systemui_battery",
+    manifest: "overlays/systemui_battery/AndroidManifest.xml",
+    resource_dirs: ["overlays/systemui_battery/res"],
     certificate: "platform",
     product_specific: true,
 }
