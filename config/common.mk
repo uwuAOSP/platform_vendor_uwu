@@ -279,3 +279,6 @@ include vendor/uwu-versions/version.mk
 -include vendor/uwu-priv/keys/keys.mk
 
 -include $(WORKSPACE)/build_env/image-auto-bits.mk
+
+# Offline notification icon data for SystemUI.
+PRODUCT_PACKAGES += uwu_anip_notification_icon_fallbacks

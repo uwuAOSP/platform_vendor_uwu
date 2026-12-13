@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: Apache-2.0
+
+license {
+    name: "uwu_anip_notification_icons_license",
+    license_kinds: ["SPDX-license-identifier-Apache-2.0"],
+    license_text: [
+        "LICENSE",
+        "NOTICE",
+    ],
+}
+
+prebuilt_etc {
+    name: "uwu_anip_notification_icon_fallbacks",
+    licenses: ["uwu_anip_notification_icons_license"],
+    src: "notification_icon_fallbacks.json",
+    filename_from_src: true,
+    relative_install_path: "uwu/anip",
+    system_ext_specific: true,
+}
