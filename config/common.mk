@@ -31,7 +31,7 @@ PRODUCT_PACKAGES += \
     Updater \
     uwuSettingsExt \
     uwuClock \
-    CatShare \
+    uwuShare \
     Kotj \
     uwuPrism \
     ThemePicker \
