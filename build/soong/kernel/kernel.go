@@ -80,6 +80,9 @@ type moduleSetProperties struct {
 }
 
 type kernelProperties struct {
+	// Installer names must survive cloning into architecture variants.
+	Module_installers []string `blueprint:"mutated"`
+
 	// Kernel source directory relative to the Android source root.
 	Kernel_dir *string
 
@@ -210,6 +213,7 @@ func (m *kernelModule) createModuleInstallers(ctx android.LoadHookContext) {
 			partitionProps)
 		requiredInstallers = append(requiredInstallers, name)
 	}
+	m.properties.Module_installers = requiredInstallers
 	createModulesAggregate(ctx, requiredInstallers)
 }
 
@@ -1209,6 +1213,7 @@ func (m *kernelModule) AndroidMkEntries() []android.AndroidMkEntries {
 	return []android.AndroidMkEntries{{
 		Class:      "ETC",
 		OutputFile: android.OptionalPathForPath(m.kernelImage),
+		Required:   m.properties.Module_installers,
 		ExtraEntries: []android.AndroidMkExtraEntriesFunc{
 			func(ctx android.AndroidMkExtraEntriesContext, entries *android.AndroidMkEntries) {
 				entries.SetString("LOCAL_MODULE_PATH", m.installDir.String())
