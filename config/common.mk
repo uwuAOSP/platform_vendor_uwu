@@ -33,7 +33,7 @@ PRODUCT_PACKAGES += \
     uwuClock \
     uwuShare \
     Kotj \
-    uwuPrism \
+    uwuPrism2 \
     ThemePicker \
     uwuTWSSpace
 

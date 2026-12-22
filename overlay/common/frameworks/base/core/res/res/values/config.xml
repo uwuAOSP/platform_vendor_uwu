@@ -189,4 +189,7 @@
 
     <!-- Whether glanceable hub is enabled by default. -->
     <bool name="config_glanceableHubEnabledByDefault">true</bool>
+
+    <!-- Default system image editor component -->
+    <string name="config_systemImageEditor" translatable="false">org.uwuaosp.prism2/org.uwuaosp.prism2.EditorActivity</string>
 </resources>

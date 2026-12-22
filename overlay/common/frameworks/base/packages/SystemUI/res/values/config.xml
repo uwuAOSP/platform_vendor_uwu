@@ -46,4 +46,7 @@
 
     <!-- Keep the single shade layout by default when Dual Shade is available. -->
     <bool name="config_dualShadeEnabledByDefault">false</bool>
+
+    <!-- Default screenshot editor component -->
+    <string name="config_screenshotEditor" translatable="false">org.uwuaosp.prism2/org.uwuaosp.prism2.EditorActivity</string>
 </resources>
