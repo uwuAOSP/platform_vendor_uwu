@@ -1,0 +1,139 @@
+[
+    {
+        "name": "sans-serif",
+        "fonts": [
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "100",
+                "style": "normal",
+                "axes": { "wght": "100" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "200",
+                "style": "normal",
+                "axes": { "wght": "200" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "300",
+                "style": "normal",
+                "axes": { "wght": "300" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "400",
+                "style": "normal",
+                "axes": { "wght": "400" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "500",
+                "style": "normal",
+                "axes": { "wght": "500" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "600",
+                "style": "normal",
+                "axes": { "wght": "600" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "700",
+                "style": "normal",
+                "axes": { "wght": "700" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "800",
+                "style": "normal",
+                "axes": { "wght": "800" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "900",
+                "style": "normal",
+                "axes": { "wght": "900" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "100",
+                "style": "italic",
+                "axes": { "wght": "100", "slnt": "-10" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "200",
+                "style": "italic",
+                "axes": { "wght": "200", "slnt": "-10" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "300",
+                "style": "italic",
+                "axes": { "wght": "300", "slnt": "-10" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "400",
+                "style": "italic",
+                "axes": { "wght": "400", "slnt": "-10" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "500",
+                "style": "italic",
+                "axes": { "wght": "500", "slnt": "-10" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "600",
+                "style": "italic",
+                "axes": { "wght": "600", "slnt": "-10" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "700",
+                "style": "italic",
+                "axes": { "wght": "700", "slnt": "-10" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "800",
+                "style": "italic",
+                "axes": { "wght": "800", "slnt": "-10" }
+            },
+            {
+                "file": "GoogleSansFlex-Regular.ttf",
+                "weight": "900",
+                "style": "italic",
+                "axes": { "wght": "900", "slnt": "-10" }
+            }
+        ]
+    },
+    {
+        "name": "sans-serif-condensed",
+        "fonts": [
+            {
+                "file": "Roboto-Regular.ttf",
+                "supportedAxes": "wght,ital",
+                "axes": {
+                    "wdth": "75"
+                }
+            }
+        ]
+    },
+    {
+        "name": "roboto",
+        "fonts": [
+            {
+                "file": "Roboto-Regular.ttf",
+                "supportedAxes": "wght,ital",
+                "axes": {
+                    "wdth": "100"
+                }
+            }
+        ]
+    }
+]

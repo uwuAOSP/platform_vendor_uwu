@@ -6,9 +6,6 @@ $(call inherit-product, vendor/pixel/clocks/products/clocks.mk)
 # Pixel GMS
 $(call inherit-product, vendor/pixel/gms/products/gms.mk)
 
-# Pixel GSans
-$(call inherit-product, vendor/pixel/gsans/products/gsans.mk)
-
 # Pixel Sounds
 $(call inherit-product, vendor/pixel/sounds/products/sounds.mk)
 
