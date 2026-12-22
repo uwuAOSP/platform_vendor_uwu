@@ -4,7 +4,7 @@ WITH_GMS := true
 $(call inherit-product, vendor/pixel/clocks/products/clocks.mk)
 
 # Pixel GMS
-$(call inherit-product, vendor/pixel/gms/products/gms.mk)
+$(call inherit-product, vendor/pixel/configs/products/gms.mk)
 
 # Pixel Sounds
 $(call inherit-product, vendor/pixel/sounds/products/sounds.mk)
