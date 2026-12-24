@@ -35,7 +35,8 @@ PRODUCT_PACKAGES += \
     Kotj \
     uwuPrism2 \
     ThemePicker \
-    uwuTWSSpace
+    uwuTWSSpace \
+    uwuIntelligence
 
 # Lineage interfaces
 PRODUCT_PACKAGES += \
