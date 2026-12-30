@@ -22,7 +22,7 @@ function breakfast()
 {
     local target=$1
     local variant=$2
-    local aosp_target_release=aosp_current
+    local target_release="${aosp_target_release:-cp2a}"
 
     if [ $# -eq 0 ]; then
         echo "Usage: breakfast <device|lunch-target> [variant]" >&2
@@ -39,7 +39,7 @@ function breakfast()
             variant="userdebug"
         fi
 
-        lunch "uwu_$target" "$aosp_target_release" "$variant"
+        lunch "uwu_$target" "$target_release" "$variant"
     fi
 }
 
