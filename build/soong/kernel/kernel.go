@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/google/blueprint"
@@ -106,9 +107,10 @@ type kernelProperties struct {
 	Autofdo_profile *string
 	Clang_triple    *string
 	Cross_compile   *string
-	Cc              *string
-	Ld              *string
-	Rbe_wrapper     *string
+	Cc                *string
+	Ld                *string
+	Rbe_wrapper       *string
+	Host_libc_sysroot *string
 
 	Make_command     *string
 	Build_jobs       *int64
@@ -196,6 +198,9 @@ func (m *kernelModule) createModuleInstallers(ctx android.LoadHookContext) {
 		props.Zip.Load_file = proptools.StringPtr("modules.load." + item.name)
 		props.Zip.Install_file = proptools.StringPtr("modules.install." + item.name)
 		props.Zip.Additional_load_files = item.additionalLoadFiles
+		if item.name == "system_dlkm" || !proptools.BoolDefault(m.properties.Modules.Install_strip, true) {
+			props.Strip_debug_symbols = proptools.BoolPtr(false)
+		}
 		if item.name == "vendor_dlkm" && hasSystemDlkm {
 			props.System_dep = proptools.StringPtr(":" + ctx.ModuleName() + "_modules_system_dlkm{.modules.zip}")
 		}
@@ -435,6 +440,11 @@ func (m *kernelModule) generateSource(ctx android.ModuleContext) {
 	}
 	if m.properties.Dtb.Page_size != nil {
 		ctx.PropertyErrorf("dtb.page_size", "is only supported for dtbo outputs")
+	}
+	switch sysroot := proptools.String(m.properties.Host_libc_sysroot); sysroot {
+	case "", "glibc", "host":
+	default:
+		ctx.PropertyErrorf("host_libc_sysroot", "%q must be glibc or host", sysroot)
 	}
 	switch lto := proptools.String(m.properties.Config.Lto); lto {
 	case "", "none", "thin", "full":
@@ -871,6 +881,34 @@ func (m *kernelModule) configPath(ctx android.ModuleContext, kernelDir, arch, co
 	return android.PathForSource(ctx, kernelDir, "arch", configArch, "configs", config)
 }
 
+func kernelVersionAtLeast611(version string) bool {
+	majorStr, minorStr, ok := strings.Cut(strings.TrimSpace(version), ".")
+	if !ok {
+		return false
+	}
+	major, err1 := strconv.Atoi(majorStr)
+	minor, err2 := strconv.Atoi(minorStr)
+	if err1 != nil || err2 != nil {
+		return false
+	}
+	return major > 6 || (major == 6 && minor >= 11)
+}
+
+func (m *kernelModule) useHostLibcSysroot(ctx android.ModuleContext) bool {
+	switch proptools.String(m.properties.Host_libc_sysroot) {
+	case "host":
+		return true
+	case "glibc":
+		return false
+	}
+	if bv := proptools.String(ctx.Config().ProductVariables().BoardKernelVersion); bv != "" {
+		if kernelVersionAtLeast611(bv) {
+			return true
+		}
+	}
+	return !android.ExistentPathForSource(ctx, "prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8/sysroot/usr/include/stdio.h").Valid()
+}
+
 func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, arch, target string) string {
 	makeCommand := proptools.StringDefault(m.properties.Make_command, "prebuilts/build-tools/linux-x86/bin/make")
 	top := ctx.Config().Getenv("TOP")
@@ -881,13 +919,14 @@ func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, ar
 		return filepath.Join(top, path)
 	}
 	makeCommand = absoluteToolPath(makeCommand)
-	jobs := (runtime.NumCPU() + 2) * 3 / 2
+	jobsArg := fmt.Sprintf("${UNI_KERNEL_JOBS:-%d}", max(1, runtime.NumCPU()))
 	if m.properties.Build_jobs != nil {
-		jobs = int(*m.properties.Build_jobs)
-	}
-	if jobs < 1 {
-		ctx.PropertyErrorf("build_jobs", "must be greater than zero")
-		jobs = 1
+		jobs := int(*m.properties.Build_jobs)
+		if jobs < 1 {
+			ctx.PropertyErrorf("build_jobs", "must be greater than zero")
+			jobs = 1
+		}
+		jobsArg = strconv.Itoa(jobs)
 	}
 	source = absoluteToolPath(source)
 	clangPath := proptools.String(m.properties.Clang_path)
@@ -908,6 +947,7 @@ func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, ar
 		"prebuilts/build-tools/linux-x86/bin",
 		"prebuilts/kernel-build-tools/linux-x86/bin",
 		"prebuilts/tools-lineage/linux-x86/bin",
+		"prebuilts/clang-tools/linux-x86/bin",
 	}
 	if rustVersion != "" {
 		paths = append(paths, filepath.Join("prebuilts/rust-toolchain/linux-x86", rustVersion, "bin"))
@@ -915,6 +955,12 @@ func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, ar
 	for i, path := range paths {
 		paths[i] = absoluteToolPath(path)
 	}
+	sysrootFlag := ""
+	if !m.useHostLibcSysroot(ctx) {
+		sysrootFlag = "--sysroot=" + absoluteToolPath("prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8/sysroot") + " "
+	}
+	hostInclude := absoluteToolPath("prebuilts/kernel-build-tools/linux-x86/include")
+	hostLib := absoluteToolPath("prebuilts/kernel-build-tools/linux-x86/lib64")
 	flags := []string{
 		"LLVM=1", "LLVM_IAS=1",
 		// The host dtc module is not built during the early kernel phase.
@@ -925,6 +971,8 @@ func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, ar
 		"M4=" + absoluteToolPath("prebuilts/build-tools/linux-x86/bin/m4"),
 		"PAHOLE=" + absoluteToolPath("prebuilts/kernel-build-tools/linux-x86/bin/pahole"),
 		"LIBCLANG_PATH=" + absoluteToolPath(filepath.Join(clangPath, "lib")),
+		"HOSTCFLAGS=" + sysrootFlag + "-I" + hostInclude,
+		"HOSTLDFLAGS=" + sysrootFlag + "-Wl,-rpath," + hostLib + " -L" + hostLib + " -fuse-ld=lld --rtlib=compiler-rt",
 	}
 	flags = append(flags, m.properties.Make_flags...)
 	flags = append(flags, m.properties.Additional_flags...)
@@ -952,13 +1000,25 @@ func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, ar
 		flags = append(flags, "CROSS_COMPILE="+cross)
 	}
 	compiler := proptools.StringDefault(m.properties.Cc, "clang")
-	environment := []string{"PATH=" + strings.Join(paths, ":") + ":$PATH"}
+	clangLib64 := absoluteToolPath(filepath.Join(clangPath, "lib64"))
+	clangLib := absoluteToolPath(filepath.Join(clangPath, "lib"))
+	environment := []string{
+		"PATH=" + strings.Join(paths, ":") + ":$PATH",
+		"LD_LIBRARY_PATH=" + clangLib64 + ":" + clangLib + ":${LD_LIBRARY_PATH:-}",
+		"BISON_PKGDATADIR=" + proptools.ShellEscapeIncludingSpaces(absoluteToolPath("prebuilts/build-tools/common/bison")),
+	}
 	if rbeWrapper := proptools.String(m.properties.Rbe_wrapper); rbeWrapper != "" {
 		compiler = absoluteToolPath("vendor/uwu/build/tools/kernel_rbe_cc.sh") + " " + compiler
 		environment = append(environment,
-			"RBE_exec_root="+proptools.ShellEscape(top),
-			"KERNEL_RBE_WRAPPER="+proptools.ShellEscape(rbeWrapper),
+			"RBE_exec_root="+proptools.ShellEscapeIncludingSpaces(top),
+			"KERNEL_RBE_WRAPPER="+proptools.ShellEscapeIncludingSpaces(rbeWrapper),
 		)
+	} else if m.properties.Cc == nil {
+		useCcache := strings.TrimSpace(ctx.Config().Getenv("USE_CCACHE"))
+		ccacheExec := strings.TrimSpace(ctx.Config().Getenv("CCACHE_EXEC"))
+		if useCcache != "" && useCcache != "0" && !strings.EqualFold(useCcache, "false") && ccacheExec != "" {
+			compiler = ccacheExec + " " + compiler
+		}
 	}
 	flags = append(flags,
 		"CC="+compiler,
@@ -974,11 +1034,15 @@ func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, ar
 			ctx.PropertyErrorf("environment", "%q must be an environment assignment", assignment)
 			continue
 		}
-		environment = append(environment, name+"="+proptools.ShellEscape(value))
+		environment = append(environment, name+"="+proptools.ShellEscapeIncludingSpaces(value))
 	}
-	return fmt.Sprintf("%s %s -j%d -C %s O=%s ARCH=%s %s %s",
-		strings.Join(environment, " "), makeCommand, jobs, source, absoluteToolPath(out), arch,
-		strings.Join(proptools.ShellEscapeList(flags), " "), target)
+	escapedFlags := make([]string, len(flags))
+	for i, flag := range flags {
+		escapedFlags[i] = proptools.ShellEscapeIncludingSpaces(flag)
+	}
+	return fmt.Sprintf("%s %s -j%s -C %s O=%s ARCH=%s %s %s",
+		strings.Join(environment, " "), makeCommand, jobsArg, source, absoluteToolPath(out), arch,
+		strings.Join(escapedFlags, " "), target)
 }
 
 func topRelativePath(path string) string {

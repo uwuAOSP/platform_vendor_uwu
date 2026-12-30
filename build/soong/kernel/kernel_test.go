@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/blueprint/proptools"
+
 	"android/soong/android"
 	platformkernel "android/soong/kernel"
 	"android/soong/phony"
@@ -105,5 +107,68 @@ uwu_kernel {
 		if strings.HasSuffix(imp, "/source_deps/source.timestamp") {
 			t.Fatalf("expected kernel_headers not to depend on full source.timestamp, got implicits: %v", headersRule.Implicits.Strings())
 		}
+	}
+}
+
+func TestHermeticHostFlagsCcacheAndSysrootSelection(t *testing.T) {
+	result515 := android.GroupFixturePreparers(
+		prepareForUwuKernelTest,
+		android.FixtureMergeEnv(map[string]string{
+			"USE_CCACHE":  "1",
+			"CCACHE_EXEC": "/usr/bin/ccache",
+		}),
+		android.FixtureModifyProductVariables(func(variables android.FixtureProductVariables) {
+			variables.BoardKernelVersion = proptools.StringPtr("5.15")
+		}),
+	).RunTestWithBp(t, `
+uwu_kernel {
+	name: "kernel",
+	kernel_dir: "kernel/test",
+	kernel_arch: "arm64",
+	image_name: "Image",
+	clang_version: "clang-test",
+	config: {
+		defconfig: "gki_defconfig",
+	},
+}
+`)
+	cmd515 := result515.ModuleForTests(t, "kernel", "android_arm64_armv8-a").Rule("kernel_image").RuleParams.Command
+	for _, needle := range []string{
+		"BISON_PKGDATADIR=",
+		"LD_LIBRARY_PATH=",
+		"'HOSTCFLAGS=--sysroot=",
+		"prebuilts/kernel-build-tools/linux-x86/include'",
+		"'HOSTLDFLAGS=--sysroot=",
+		"'CC=/usr/bin/ccache clang'",
+		"-j$${UNI_KERNEL_JOBS:-",
+	} {
+		if !strings.Contains(cmd515, needle) {
+			t.Fatalf("expected 5.15 kernel command to contain %q, got:\n%s", needle, cmd515)
+		}
+	}
+
+	result612 := android.GroupFixturePreparers(
+		prepareForUwuKernelTest,
+		android.FixtureModifyProductVariables(func(variables android.FixtureProductVariables) {
+			variables.BoardKernelVersion = proptools.StringPtr("6.12")
+		}),
+	).RunTestWithBp(t, `
+uwu_kernel {
+	name: "kernel",
+	kernel_dir: "kernel/test",
+	kernel_arch: "arm64",
+	image_name: "Image",
+	clang_version: "clang-test",
+	config: {
+		defconfig: "gki_defconfig",
+	},
+}
+`)
+	cmd612 := result612.ModuleForTests(t, "kernel", "android_arm64_armv8-a").Rule("kernel_image").RuleParams.Command
+	if strings.Contains(cmd612, "--sysroot=") {
+		t.Fatalf("expected 6.12+ kernel to use host libc sysroot instead of glibc2.17, got:\n%s", cmd612)
+	}
+	if !strings.Contains(cmd612, "HOSTCFLAGS=-Iprebuilts/kernel-build-tools/linux-x86/include") {
+		t.Fatalf("expected 6.12+ kernel to retain prebuilt host include dir, got:\n%s", cmd612)
 	}
 }
