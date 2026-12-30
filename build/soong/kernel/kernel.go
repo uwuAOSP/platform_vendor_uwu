@@ -909,16 +909,7 @@ func (m *kernelModule) useHostLibcSysroot(ctx android.ModuleContext) bool {
 	return !android.ExistentPathForSource(ctx, "prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8/sysroot/usr/include/stdio.h").Valid()
 }
 
-func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, arch, target string) string {
-	makeCommand := proptools.StringDefault(m.properties.Make_command, "prebuilts/build-tools/linux-x86/bin/make")
-	top := ctx.Config().Getenv("TOP")
-	absoluteToolPath := func(path string) string {
-		if filepath.IsAbs(path) || top == "" {
-			return path
-		}
-		return filepath.Join(top, path)
-	}
-	makeCommand = absoluteToolPath(makeCommand)
+func (m *kernelModule) defaultJobsArg(ctx android.ModuleContext) string {
 	jobsArg := fmt.Sprintf("${UNI_KERNEL_JOBS:-%d}", max(1, runtime.NumCPU()))
 	if m.properties.Build_jobs != nil {
 		jobs := int(*m.properties.Build_jobs)
@@ -928,6 +919,43 @@ func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, ar
 		}
 		jobsArg = strconv.Itoa(jobs)
 	}
+	return jobsArg
+}
+
+func (m *kernelModule) resolvedMakeCommand(ctx android.ModuleContext) string {
+	makeCommand := proptools.StringDefault(m.properties.Make_command, "prebuilts/build-tools/linux-x86/bin/make")
+	top := ctx.Config().Getenv("TOP")
+	if filepath.IsAbs(makeCommand) || top == "" {
+		return makeCommand
+	}
+	return filepath.Join(top, makeCommand)
+}
+
+func (m *kernelModule) customEnvironmentAssignments(ctx android.ModuleContext) []string {
+	var env []string
+	for _, assignment := range m.properties.Environment {
+		name, value, ok := strings.Cut(assignment, "=")
+		if !ok || name == "" {
+			continue
+		}
+		env = append(env, name+"="+proptools.ShellEscapeIncludingSpaces(value))
+	}
+	return env
+}
+
+func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, arch, target string) string {
+	return m.makeInvocationWithJobs(ctx, source, out, arch, m.defaultJobsArg(ctx), target)
+}
+
+func (m *kernelModule) makeInvocationWithJobs(ctx android.ModuleContext, source, out, arch, jobsArg, target string) string {
+	top := ctx.Config().Getenv("TOP")
+	absoluteToolPath := func(path string) string {
+		if filepath.IsAbs(path) || top == "" {
+			return path
+		}
+		return filepath.Join(top, path)
+	}
+	makeCommand := m.resolvedMakeCommand(ctx)
 	source = absoluteToolPath(source)
 	clangPath := proptools.String(m.properties.Clang_path)
 	if clangPath == "" {
@@ -1040,8 +1068,12 @@ func (m *kernelModule) makeInvocation(ctx android.ModuleContext, source, out, ar
 	for i, flag := range flags {
 		escapedFlags[i] = proptools.ShellEscapeIncludingSpaces(flag)
 	}
-	return fmt.Sprintf("%s %s -j%s -C %s O=%s ARCH=%s %s %s",
-		strings.Join(environment, " "), makeCommand, jobsArg, source, absoluteToolPath(out), arch,
+	jobsFlag := ""
+	if jobsArg != "" {
+		jobsFlag = " -j" + jobsArg
+	}
+	return fmt.Sprintf("%s %s%s -C %s O=%s ARCH=%s %s %s",
+		strings.Join(environment, " "), makeCommand, jobsFlag, source, absoluteToolPath(out), arch,
 		strings.Join(escapedFlags, " "), target)
 }
 
@@ -1143,23 +1175,137 @@ func (m *kernelModule) buildDeviceTree(ctx android.ModuleContext, source, buildR
 	return output
 }
 
+const genExtModulesMkPythonScript = `#!/usr/bin/env python3
+import concurrent.futures
+import os
+import subprocess
+import sys
+
+
+def esc_make(s):
+    return s.replace("$", "$$")
+
+
+def main():
+    spec_path, out_mk, make_bin, kernel_src, build_root, arch = sys.argv[1:7]
+    kernel_src_abs = os.path.abspath(kernel_src)
+    build_root_abs = os.path.abspath(build_root)
+
+    entries = []
+    with open(spec_path, "r", encoding="utf-8") as f:
+        for raw in f:
+            line = raw.rstrip("\n")
+            if not line:
+                continue
+            idx_s, mod_root, mod_m, staging_dir, build_cmd, install_cmd = line.split("\t")
+            entries.append((int(idx_s), mod_root, mod_m, staging_dir, build_cmd, install_cmd))
+
+    symvers_to_idx = {}
+    for idx, mod_root, mod_m, _, _, _ in entries:
+        for base in (build_root_abs, kernel_src_abs):
+            symvers_to_idx[os.path.normpath(os.path.join(base, mod_m, "Module.symvers"))] = idx
+        symvers_to_idx[os.path.normpath(os.path.join(os.path.abspath(mod_root), "Module.symvers"))] = idx
+
+    eval_rule = (
+        "__uwu_syms: ; @printf '%s\\n' "
+        "$(KBUILD_EXTRA_SYMBOLS) "
+        "$(patsubst KBUILD_EXTRA_SYMBOLS=%,%,$(filter KBUILD_EXTRA_SYMBOLS=%,$(KBUILD_OPTIONS)))"
+    )
+
+    def probe_deps(entry):
+        idx, mod_root, mod_m, _, _, _ = entry
+        mod_root_abs = os.path.abspath(mod_root)
+        makefile_args = []
+        if os.path.isfile(os.path.join(mod_root_abs, "Makefile")):
+            pass
+        elif os.path.isfile(os.path.join(mod_root_abs, "Kbuild")):
+            makefile_args = ["-f", "Kbuild"]
+        else:
+            return idx, []
+
+        cmd = [
+            make_bin, "-s", "--no-print-directory",
+            "-C", mod_root_abs,
+            *makefile_args,
+            f"M={mod_m}",
+            f"KERNEL_SRC={kernel_src_abs}",
+            f"OUT_DIR={build_root_abs}",
+            f"ARCH={arch}",
+            f"--eval={eval_rule}",
+            "__uwu_syms",
+        ]
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        if res.returncode != 0:
+            return idx, []
+
+        deps = []
+        for tok in res.stdout.split():
+            for base in (build_root_abs, kernel_src_abs, mod_root_abs):
+                cand = os.path.normpath(tok if os.path.isabs(tok) else os.path.join(base, tok))
+                dep_idx = symvers_to_idx.get(cand)
+                if dep_idx is not None and dep_idx != idx:
+                    if dep_idx not in deps:
+                        deps.append(dep_idx)
+                    break
+        return idx, deps
+
+    raw_deps = {}
+    workers = min(8, max(1, len(entries)))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        for idx, deps in pool.map(probe_deps, entries):
+            raw_deps[idx] = deps
+
+    # Guard against accidental cycles in out-of-tree Makefiles before emitting prerequisites.
+    adj = {}
+    def reaches(src, dst, seen):
+        if src == dst:
+            return True
+        for nxt in adj.get(src, ()):
+            if nxt not in seen:
+                seen.add(nxt)
+                if reaches(nxt, dst, seen):
+                    return True
+        return False
+
+    for idx, _, _, _, _, _ in entries:
+        accepted = []
+        for dep in raw_deps.get(idx, ()):
+            if not reaches(dep, idx, set()):
+                accepted.append(dep)
+        adj[idx] = accepted
+
+    tags = [f"ext_mod_{idx:03d}" for idx, _, _, _, _, _ in entries]
+    lines = [
+        "# Auto-generated external kernel module jobserver DAG",
+        ".PHONY: all " + " ".join(tags),
+        "all: " + " ".join(tags),
+        "",
+    ]
+    for idx, _, mod_m, staging_dir, build_cmd, install_cmd in entries:
+        tag = f"ext_mod_{idx:03d}"
+        dep_tags = " ".join(f"ext_mod_{d:03d}" for d in adj.get(idx, ()))
+        header = f"{tag}: {dep_tags}".rstrip()
+        lines.append(f"# {mod_m}")
+        lines.append(header)
+        lines.append(f"\t@mkdir -p '{esc_make(staging_dir)}'")
+        lines.append(f"\t+{esc_make(build_cmd)}")
+        lines.append(f"\t+{esc_make(install_cmd)}")
+        lines.append("")
+
+    os.makedirs(os.path.dirname(os.path.abspath(out_mk)), exist_ok=True)
+    with open(out_mk, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()
+`
+
 func (m *kernelModule) buildModules(ctx android.ModuleContext, source, buildRoot, arch string, dependency android.Path, inputs android.Paths) android.Path {
 	staging := android.PathForModuleOut(ctx, "modules_staging")
+	intreeStaging := filepath.Join(staging.String(), "intree")
 	output := android.PathForModuleOut(ctx, "kernel_modules.zip")
-	rule := android.NewRuleBuilder(pctx, ctx).SandboxDisabled()
-	cmd := rule.Command().Text("set -e; rm -rf").Text(staging.String()).Text("&& mkdir -p").Text(staging.String()).Text("&&")
-	targets := m.properties.Modules.Build_targets
-	if len(targets) == 0 {
-		targets = []string{"modules"}
-	}
-	for _, target := range targets {
-		cmd.Text(m.makeInvocation(ctx, source, buildRoot, arch, target)).Text("&&")
-	}
-	strip := "0"
-	if proptools.BoolDefault(m.properties.Modules.Install_strip, true) {
-		strip = "1"
-	}
-	cmd.Text(m.makeInvocation(ctx, source, buildRoot, arch, fmt.Sprintf("INSTALL_MOD_PATH=%s INSTALL_MOD_STRIP=%s modules_install", topRelativePath(staging.String()), strip)))
+	var extSpecLines []string
 	if len(m.properties.Modules.External_modules) > 0 {
 		root := filepath.Clean(proptools.String(m.properties.Modules.External_module_root))
 		if root == "." || root == "" || filepath.IsAbs(root) || strings.HasPrefix(root, "..") {
@@ -1169,7 +1315,11 @@ func (m *kernelModule) buildModules(ctx android.ModuleContext, source, buildRoot
 			if err != nil {
 				ctx.PropertyErrorf("modules.external_module_root", "%s", err)
 			} else {
-				for _, entry := range m.properties.Modules.External_modules {
+				strip := "0"
+				if proptools.BoolDefault(m.properties.Modules.Install_strip, true) {
+					strip = "1"
+				}
+				for i, entry := range m.properties.Modules.External_modules {
 					parts := strings.Split(entry, ":")
 					if len(parts) > 2 || parts[0] == "" || (len(parts) == 2 && parts[1] != "kbuild" && parts[1] != "all") {
 						ctx.PropertyErrorf("modules.external_modules", "%q must be path, path:all, or path:kbuild", entry)
@@ -1182,21 +1332,76 @@ func (m *kernelModule) buildModules(ctx android.ModuleContext, source, buildRoot
 					}
 					moduleRoot := filepath.Join(root, module)
 					moduleM := filepath.Join(relativeRoot, module)
+					extStaging := filepath.Join(staging.String(), "ext", fmt.Sprintf("%03d", i))
+					var buildCmd, installCmd string
 					if len(parts) == 2 && parts[1] == "kbuild" {
-						cmd.Text("&&").Text(m.makeInvocation(ctx, source, buildRoot, arch, "M="+moduleM+" modules"))
-						cmd.Text("&&").Text(m.makeInvocation(ctx, source, buildRoot, arch, fmt.Sprintf("M=%s INSTALL_MOD_PATH=%s INSTALL_MOD_STRIP=%s modules_install", moduleM, topRelativePath(staging.String()), strip)))
+						buildCmd = m.makeInvocationWithJobs(ctx, source, buildRoot, arch, "", "M="+moduleM+" modules")
+						installCmd = m.makeInvocationWithJobs(ctx, source, buildRoot, arch, "",
+							fmt.Sprintf("M=%s INSTALL_MOD_PATH=%s INSTALL_MOD_STRIP=%s DEPMOD=true modules_install",
+								moduleM, topRelativePath(extStaging), strip))
 					} else {
 						common := fmt.Sprintf("M=%s KERNEL_SRC=%s OUT_DIR=%s", moduleM, topRelativePath(source), topRelativePath(buildRoot))
 						target := "all"
 						if len(parts) == 2 {
 							target = parts[1]
 						}
-						cmd.Text("&&").Text(m.makeInvocation(ctx, moduleRoot, buildRoot, arch, common+" "+target))
-						cmd.Text("&&").Text(m.makeInvocation(ctx, moduleRoot, buildRoot, arch, fmt.Sprintf("%s INSTALL_MOD_PATH=%s INSTALL_MOD_STRIP=%s KERNEL_UAPI_HEADERS_DIR=%s modules_install", common, topRelativePath(staging.String()), strip, topRelativePath(buildRoot))))
+						buildCmd = m.makeInvocationWithJobs(ctx, moduleRoot, buildRoot, arch, "", common+" "+target)
+						installCmd = m.makeInvocationWithJobs(ctx, moduleRoot, buildRoot, arch, "",
+							fmt.Sprintf("%s INSTALL_MOD_PATH=%s INSTALL_MOD_STRIP=%s KERNEL_UAPI_HEADERS_DIR=%s DEPMOD=true modules_install",
+								common, topRelativePath(extStaging), strip, topRelativePath(buildRoot)))
 					}
+					extSpecLines = append(extSpecLines, strings.Join([]string{
+						strconv.Itoa(i),
+						moduleRoot,
+						moduleM,
+						extStaging,
+						buildCmd,
+						installCmd,
+					}, "\t"))
 				}
 			}
 		}
+	}
+
+	var extSpecPath, genScriptPath, extModulesMkPath android.WritablePath
+	if len(extSpecLines) > 0 {
+		extSpecPath = android.PathForModuleOut(ctx, "ext_modules.spec")
+		genScriptPath = android.PathForModuleOut(ctx, "gen_ext_modules_mk.py")
+		extModulesMkPath = android.PathForModuleOut(ctx, "ext_modules.mk")
+		android.WriteFileRuleVerbatim(ctx, extSpecPath, strings.Join(extSpecLines, "\n")+"\n")
+		android.WriteFileRuleVerbatim(ctx, genScriptPath, genExtModulesMkPythonScript)
+	}
+
+	rule := android.NewRuleBuilder(pctx, ctx).SandboxDisabled()
+	cmd := rule.Command().Text("set -e; rm -rf").Text(staging.String()).Text("&& mkdir -p").Text(intreeStaging).Text("&&")
+	targets := m.properties.Modules.Build_targets
+	if len(targets) == 0 {
+		targets = []string{"modules"}
+	}
+	for _, target := range targets {
+		cmd.Text(m.makeInvocation(ctx, source, buildRoot, arch, target)).Text("&&")
+	}
+	strip := "0"
+	if proptools.BoolDefault(m.properties.Modules.Install_strip, true) {
+		strip = "1"
+	}
+	cmd.Text(m.makeInvocation(ctx, source, buildRoot, arch, fmt.Sprintf("INSTALL_MOD_PATH=%s INSTALL_MOD_STRIP=%s DEPMOD=true modules_install", topRelativePath(intreeStaging), strip)))
+	if len(extSpecLines) > 0 {
+		makeCmd := m.resolvedMakeCommand(ctx)
+		jobsArg := m.defaultJobsArg(ctx)
+		envPrefix := strings.Join(m.customEnvironmentAssignments(ctx), " ")
+		cmd.Text("&&")
+		if envPrefix != "" {
+			cmd.Text(envPrefix)
+		}
+		cmd.Text("python3").Input(genScriptPath).Input(extSpecPath).
+			Text(extModulesMkPath.String()).
+			Text(proptools.ShellEscapeIncludingSpaces(makeCmd)).
+			Text(proptools.ShellEscapeIncludingSpaces(source)).
+			Text(proptools.ShellEscapeIncludingSpaces(buildRoot)).
+			Text(proptools.ShellEscapeIncludingSpaces(arch))
+		cmd.Text("&&").Text(fmt.Sprintf("%s -j%s --no-print-directory -f %s all",
+			proptools.ShellEscapeIncludingSpaces(makeCmd), jobsArg, extModulesMkPath.String()))
 	}
 	for _, alias := range m.properties.Modules.Module_aliases {
 		parts := strings.Split(alias, ":")
@@ -1212,7 +1417,7 @@ func (m *kernelModule) buildModules(ctx android.ModuleContext, source, buildRoot
 	// NOTE: rule_builder scripts run with /usr/bin/env sh (dash on Ubuntu), so
 	// the generated command must stay POSIX-compatible (no process substitution,
 	// no bash-only read flags, etc).
-	cmd.Text("&& find").Text(staging.String()).Text("-type f -name '*.ko' | while IFS= read -r module; do name=$(basename \"$module\"); test ! -e").Text(flat.String() + "/\"$name\"").Text(" || { echo \"duplicate kernel module $name\" >&2; exit 1; }; cp \"$module\"").Text(flat.String() + "/\"$name\"; done")
+	cmd.Text("&& find").Text(staging.String()).Text("-type f -name '*.ko' | sort | while IFS= read -r module; do name=$(basename \"$module\"); test ! -e").Text(flat.String() + "/\"$name\"").Text(" || { echo \"duplicate kernel module $name\" >&2; exit 1; }; cp \"$module\"").Text(flat.String() + "/\"$name\"; done")
 	moduleSets := []struct {
 		name        string
 		installList []string

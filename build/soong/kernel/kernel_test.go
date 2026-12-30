@@ -6,6 +6,9 @@
 package kernel
 
 import (
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -172,3 +175,154 @@ uwu_kernel {
 		t.Fatalf("expected 6.12+ kernel to retain prebuilt host include dir, got:\n%s", cmd612)
 	}
 }
+
+func TestParallelExternalModulesJobserverRule(t *testing.T) {
+	result := prepareForUwuKernelTest.RunTestWithBp(t, `
+uwu_kernel {
+	name: "kernel",
+	kernel_dir: "kernel/test",
+	kernel_arch: "arm64",
+	image_name: "Image",
+	clang_version: "clang-test",
+	environment: [
+		"TARGET_BOARD_PLATFORM=kalama",
+	],
+	config: {
+		defconfig: "gki_defconfig",
+	},
+	modules: {
+		enabled: true,
+		external_module_root: "kernel/test-modules",
+		external_modules: [
+			"core",
+			"dependent:all",
+			"legacy:kbuild",
+		],
+	},
+}
+`)
+	mod := result.ModuleForTests(t, "kernel", "android_arm64_armv8-a")
+	modulesCmd := mod.Rule("kernel_modules").RuleParams.Command
+	for _, needle := range []string{
+		"modules_staging/intree",
+		"DEPMOD=true modules_install",
+		"TARGET_BOARD_PLATFORM=kalama python3",
+		"gen_ext_modules_mk.py",
+		"ext_modules.spec",
+		"-j$${UNI_KERNEL_JOBS:-",
+		"-f out/soong/.intermediates/kernel/android_arm64_armv8-a/ext_modules.mk all",
+		"-name '*.ko' | sort | while",
+	} {
+		if !strings.Contains(modulesCmd, needle) {
+			t.Fatalf("expected kernel_modules command to contain %q, got:\n%s", needle, modulesCmd)
+		}
+	}
+}
+
+func TestGenExtModulesMkOrdersExtraSymbolsAndRunsJobserver(t *testing.T) {
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if realWd, err := filepath.EvalSymlinks(wd); err == nil {
+		wd = realWd
+	}
+	repoRoot := filepath.Clean(filepath.Join(wd, "..", "..", "..", "..", ".."))
+	makeBin := filepath.Join(repoRoot, "prebuilts", "build-tools", "linux-x86", "bin", "make")
+	if _, err := os.Stat(makeBin); err != nil {
+		t.Skipf("prebuilt make not found at %s", makeBin)
+	}
+
+	tmp := t.TempDir()
+	kernelSrc := filepath.Join(tmp, "kernel", "sm8550")
+	extRoot := filepath.Join(tmp, "kernel", "sm8550-modules")
+	buildRoot := filepath.Join(tmp, "out", "kbuild")
+	if err := os.MkdirAll(kernelSrc, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(buildRoot, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	coreDir := filepath.Join(extRoot, "core")
+	depDir := filepath.Join(extRoot, "ext")
+	_ = os.MkdirAll(coreDir, 0o755)
+	_ = os.MkdirAll(depDir, 0o755)
+
+	_ = os.WriteFile(filepath.Join(coreDir, "Makefile"), []byte("all:\n\t@true\n"), 0o644)
+	_ = os.WriteFile(filepath.Join(depDir, "Makefile"), []byte(
+		"KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS=$(M)/../core/Module.symvers\nall:\n\t@true\n",
+	), 0o644)
+
+	orderLog := filepath.Join(tmp, "order.log")
+	subMk := filepath.Join(tmp, "sub.mk")
+	_ = os.WriteFile(subMk, []byte(
+		".PHONY: run\nrun:\n\t@printf '%s makeflags=%s path_ok=%s\\n' \"$(TAG)\" \"$(MAKEFLAGS)\" \"$${PATH:+yes}\" >> '"+orderLog+"'\n",
+	), 0o644)
+
+	specPath := filepath.Join(tmp, "ext_modules.spec")
+	spec := strings.Join([]string{
+		strings.Join([]string{
+			"0",
+			coreDir,
+			"../sm8550-modules/core",
+			filepath.Join(tmp, "staging", "000"),
+			"PATH=/usr/bin:$PATH " + makeBin + " --no-print-directory -f " + subMk + " TAG=core_build run",
+			"PATH=/usr/bin:$PATH " + makeBin + " --no-print-directory -f " + subMk + " TAG=core_install run",
+		}, "\t"),
+		strings.Join([]string{
+			"1",
+			depDir,
+			"../sm8550-modules/ext",
+			filepath.Join(tmp, "staging", "001"),
+			"PATH=/usr/bin:$PATH " + makeBin + " --no-print-directory -f " + subMk + " TAG=ext_build run",
+			"PATH=/usr/bin:$PATH " + makeBin + " --no-print-directory -f " + subMk + " TAG=ext_install run",
+		}, "\t"),
+	}, "\n") + "\n"
+	if err := os.WriteFile(specPath, []byte(spec), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	scriptPath := filepath.Join(tmp, "gen_ext_modules_mk.py")
+	if err := os.WriteFile(scriptPath, []byte(genExtModulesMkPythonScript), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	outMk := filepath.Join(tmp, "ext_modules.mk")
+
+	genCmd := exec.Command("python3", scriptPath, specPath, outMk, makeBin, kernelSrc, buildRoot, "arm64")
+	if out, err := genCmd.CombinedOutput(); err != nil {
+		t.Fatalf("gen_ext_modules_mk.py failed: %v\n%s", err, string(out))
+	}
+
+	mkBytes, err := os.ReadFile(outMk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mkText := string(mkBytes)
+	if !strings.Contains(mkText, "ext_mod_001: ext_mod_000") {
+		t.Fatalf("expected KBUILD_EXTRA_SYMBOLS dependency ext_mod_001: ext_mod_000 in generated Makefile:\n%s", mkText)
+	}
+	if !strings.Contains(mkText, "$$PATH") {
+		t.Fatalf("expected shell variables to be escaped as $$PATH in generated Makefile:\n%s", mkText)
+	}
+
+	runCmd := exec.Command(makeBin, "-j4", "--no-print-directory", "-f", outMk, "all")
+	if out, err := runCmd.CombinedOutput(); err != nil {
+		t.Fatalf("executing generated ext_modules.mk failed: %v\n%s", err, string(out))
+	}
+
+	logBytes, err := os.ReadFile(orderLog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	logText := string(logBytes)
+	if !strings.Contains(logText, "jobserver-auth=") || !strings.Contains(logText, "path_ok=yes") {
+		t.Fatalf("expected inherited jobserver-auth and preserved $PATH, got:\n%s", logText)
+	}
+	coreInstallIdx := strings.Index(logText, "core_install")
+	extBuildIdx := strings.Index(logText, "ext_build")
+	if coreInstallIdx < 0 || extBuildIdx < 0 || coreInstallIdx > extBuildIdx {
+		t.Fatalf("expected core_install to complete before ext_build, got:\n%s", logText)
+	}
+}
+
