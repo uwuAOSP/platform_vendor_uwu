@@ -469,11 +469,15 @@ func (m *kernelModule) generateSource(ctx android.ModuleContext) {
 		}
 	}
 	sourceStamp := m.buildSourceStamp(ctx, sourceRoots)
+	headerStamp := m.buildHeaderSourceStamp(ctx, kernelDir, arch)
 	buildInputs := append(android.Paths{sourceStamp}, inputs...)
+	headerInputs := append(android.Paths{headerStamp}, inputs...)
 	if proptools.String(m.properties.Rbe_wrapper) != "" {
-		buildInputs = append(buildInputs, android.PathForSource(ctx, "vendor/uwu/build/tools/kernel_rbe_cc.sh"))
+		rbeScript := android.PathForSource(ctx, "vendor/uwu/build/tools/kernel_rbe_cc.sh")
+		buildInputs = append(buildInputs, rbeScript)
+		headerInputs = append(headerInputs, rbeScript)
 	}
-	m.buildHeaders(ctx, kernelSource.String(), arch, buildInputs)
+	m.buildHeaders(ctx, kernelSource.String(), arch, headerInputs)
 	configInputs := android.Paths{m.configPath(ctx, kernelDir, arch, defconfig)}
 	for _, fragment := range m.properties.Config.Fragments {
 		configInputs = append(configInputs, m.configPath(ctx, kernelDir, arch, fragment))
@@ -652,22 +656,63 @@ func (m *kernelModule) buildSourceStamp(ctx android.ModuleContext, sourceRoots [
 			ctx.PropertyErrorf("modules.external_module_root", "must be a source-root-relative directory")
 			continue
 		}
-		entries, err := ctx.GlobWithDeps(filepath.Join(root, "*"), nil)
+		entries, err := ctx.GlobWithDeps(filepath.Join(root, "*"), []string{
+			filepath.Join(root, ".git"),
+			filepath.Join(root, ".git", "**/*"),
+		})
 		if err != nil {
 			ctx.ModuleErrorf("unable to track kernel source directory %q: %s", root, err)
 			continue
 		}
 		for _, entry := range entries {
+			trimmed := strings.TrimSuffix(entry, "/")
+			if filepath.Base(trimmed) == ".git" {
+				continue
+			}
 			if strings.HasSuffix(entry, "/") {
-				dirs = append(dirs, strings.TrimSuffix(entry, "/"))
+				dirs = append(dirs, trimmed)
 			} else {
 				files = append(files, android.PathForSource(ctx, entry))
 			}
 		}
 	}
 
-	outDir := android.PathForModuleOut(ctx, "source_deps")
-	stamp := outDir.Join(ctx, "source.timestamp")
+	return m.emitDirDepfileStamp(ctx, "source_deps", "source", "kernel_source_deps", "Kernel source dependencies", files, dirs)
+}
+
+func (m *kernelModule) buildHeaderSourceStamp(ctx android.ModuleContext, kernelDir, arch string) android.Path {
+	var files android.Paths
+	for _, relFile := range []string{"Makefile", "Kbuild"} {
+		if p := android.ExistentPathForSource(ctx, kernelDir, relFile); p.Valid() {
+			files = append(files, p.Path())
+		}
+	}
+	candidateDirs := []string{
+		filepath.Join(kernelDir, "scripts"),
+		filepath.Join(kernelDir, "include"),
+		filepath.Join(kernelDir, "arch", arch, "include"),
+		filepath.Join(kernelDir, "techpack", "audio", "include"),
+		filepath.Join(kernelDir, "audio", "include"),
+	}
+	if arch == "x86_64" {
+		candidateDirs = append(candidateDirs, filepath.Join(kernelDir, "arch", "x86", "include"))
+	}
+	var dirs []string
+	for _, dir := range candidateDirs {
+		entries, err := ctx.GlobWithDeps(filepath.Join(dir, "*"), []string{
+			filepath.Join(dir, ".git"),
+			filepath.Join(dir, ".git", "**/*"),
+		})
+		if err == nil && len(entries) > 0 {
+			dirs = append(dirs, dir)
+		}
+	}
+	return m.emitDirDepfileStamp(ctx, "header_source_deps", "headers_source", "kernel_header_source_deps", "Kernel UAPI header source dependencies", files, dirs)
+}
+
+func (m *kernelModule) emitDirDepfileStamp(ctx android.ModuleContext, subDir, stem, ruleName, desc string, files android.Paths, dirs []string) android.Path {
+	outDir := android.PathForModuleOut(ctx, subDir)
+	stamp := outDir.Join(ctx, stem+".timestamp")
 	rule := android.NewRuleBuilder(pctx, ctx).SandboxDisabled()
 	rule.Command().Text("touch").Output(stamp).Implicits(files)
 	if len(dirs) > 0 {
@@ -680,9 +725,11 @@ func (m *kernelModule) buildSourceStamp(ctx android.ModuleContext, sourceRoots [
 		cmd := rule.Command().Text("set --; for dir in")
 		cmd.Text(strings.Join(proptools.ShellEscapeList(dirs), " "))
 		cmd.Text("; do if [ -d \"$dir\" ]; then set -- \"$@\" \"$dir\"; fi; done;")
-		depfile := outDir.Join(ctx, "source.d")
+		depfile := outDir.Join(ctx, stem+".d")
 		cmd.Text("if [ \"$#\" -gt 0 ]; then").
 			BuiltTool("dir_to_depfile").
+			Flag("-follow-symlinks").
+			FlagWithArg("-exclude-dir ", ".git").
 			FlagWithDepFile("-o ", depfile).
 			FlagWithArg("-t ", stamp.String()).
 			Text("\"$@\"").
@@ -692,20 +739,22 @@ func (m *kernelModule) buildSourceStamp(ctx android.ModuleContext, sourceRoots [
 			Text(proptools.ShellEscape(depfile.String())).
 			Text("; fi")
 	}
-	rule.Build("kernel_source_deps", "Kernel source dependencies")
+	rule.Build(ruleName, desc)
 	return stamp
 }
 
 func (m *kernelModule) buildHeaders(ctx android.ModuleContext, source, arch string, inputs android.Paths) {
 	buildOut := android.PathForModuleOut(ctx, "headers_build")
+	stagingOut := android.PathForModuleOut(ctx, "headers_staging")
 	headersOut := android.PathForModuleOut(ctx, "headers")
 	stamp := android.PathForModuleOut(ctx, "headers.timestamp")
-	rule := android.NewRuleBuilder(pctx, ctx).SandboxDisabled()
-	cmd := rule.Command().Text("set -e; rm -rf").Text(buildOut.String()).Text(headersOut.String())
-	cmd.Text("&& mkdir -p").Text(buildOut.String()).Text(headersOut.String())
-	cmd.Text("&&").Text(m.makeInvocation(ctx, source, buildOut.String(), arch, "INSTALL_HDR_PATH="+topRelativePath(android.PathForModuleOut(ctx, "headers", "usr").String())+" headers_install"))
-	cmd.Text("&& vendor/uwu/build/tools/clean_headers.sh").Text(headersOut.String())
-	cmd.Text("&& touch").Output(stamp).Implicits(append(inputs,
+	rule := android.NewRuleBuilder(pctx, ctx).SandboxDisabled().Restat()
+	cmd := rule.Command().Text("set -e; rm -rf").Text(buildOut.String()).Text(stagingOut.String())
+	cmd.Text("&& mkdir -p").Text(buildOut.String()).Text(stagingOut.String())
+	cmd.Text("&&").Text(m.makeInvocation(ctx, source, buildOut.String(), arch, "INSTALL_HDR_PATH="+topRelativePath(android.PathForModuleOut(ctx, "headers_staging", "usr").String())+" headers_install"))
+	cmd.Text("&& vendor/uwu/build/tools/clean_headers.sh").Text(stagingOut.String())
+	cmd.Text("&& if [ ! -f").Output(stamp).Text("] || [ ! -d").Text(headersOut.String()).Text("] || ! diff -qr").Text(stagingOut.String()).Text(headersOut.String()).Text(">/dev/null 2>&1; then rm -rf").Text(headersOut.String()).Text("&& mv").Text(stagingOut.String()).Text(headersOut.String()).Text("&& touch").Text(stamp.String()).Text("; else rm -rf").Text(stagingOut.String()).Text("; fi")
+	cmd.Implicits(append(inputs,
 		android.PathForSource(ctx, "vendor/uwu/build/tools/clean_headers.sh"),
 		android.PathForSource(ctx, "bionic/libc/kernel/tools/clean_header.py")))
 	rule.Build("kernel_headers", "Kernel UAPI headers")

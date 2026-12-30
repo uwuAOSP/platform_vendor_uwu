@@ -69,3 +69,41 @@ uwu_kernel {
 		t.Fatalf("expected kernel_qcom_dt rule to build dtbs, got:\n%s", qcomDtCmd)
 	}
 }
+
+func TestUapiHeaderStampIsolatesDriverSourcesAndFollowsSymlinks(t *testing.T) {
+	result := prepareForUwuKernelTest.RunTestWithBp(t, `
+uwu_kernel {
+	name: "kernel",
+	kernel_dir: "kernel/test",
+	kernel_arch: "arm64",
+	image_name: "Image",
+	clang_version: "clang-test",
+	config: {
+		defconfig: "gki_defconfig",
+	},
+}
+`)
+	mod := result.ModuleForTests(t, "kernel", "android_arm64_armv8-a")
+	sourceDepsCmd := mod.Rule("kernel_source_deps").RuleParams.Command
+	if !strings.Contains(sourceDepsCmd, "-follow-symlinks") || !strings.Contains(sourceDepsCmd, "-exclude-dir .git") {
+		t.Fatalf("expected kernel_source_deps to follow symlinks and exclude .git, got:\n%s", sourceDepsCmd)
+	}
+
+	headerSourceCmd := mod.Rule("kernel_header_source_deps").RuleParams.Command
+	if strings.Contains(headerSourceCmd, "kernel/test/drivers") {
+		t.Fatalf("expected kernel_header_source_deps to omit non-header drivers directory, got:\n%s", headerSourceCmd)
+	}
+	if !strings.Contains(headerSourceCmd, "kernel/test/include") {
+		t.Fatalf("expected kernel_header_source_deps to track kernel/test/include, got:\n%s", headerSourceCmd)
+	}
+
+	headersRule := mod.Rule("kernel_headers")
+	if !headersRule.RuleParams.Restat {
+		t.Fatal("expected kernel_headers rule to enable Restat")
+	}
+	for _, imp := range headersRule.Implicits.Strings() {
+		if strings.HasSuffix(imp, "/source_deps/source.timestamp") {
+			t.Fatalf("expected kernel_headers not to depend on full source.timestamp, got implicits: %v", headersRule.Implicits.Strings())
+		}
+	}
+}
