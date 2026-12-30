@@ -1,0 +1,71 @@
+/*
+ * SPDX-FileCopyrightText: The uwuAOSP Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package kernel
+
+import (
+	"strings"
+	"testing"
+
+	"android/soong/android"
+	platformkernel "android/soong/kernel"
+	"android/soong/phony"
+)
+
+var prepareForUwuKernelTest = android.GroupFixturePreparers(
+	android.PrepareForTestWithArchMutator,
+	android.PrepareForTestWithDefaults,
+	phony.PrepareForTestWithPhony,
+	platformkernel.PrepareForTestWithPrebuiltKernelModules,
+	android.PrepareForTestWithHostTools("dir_to_depfile", "kernel_modules_builder", "zipsync", "soong_zip", "merge_zips", "depmod"),
+	android.FixtureRegisterWithContext(func(ctx android.RegistrationContext) {
+		ctx.RegisterModuleType("uwu_kernel", kernelFactory)
+		ctx.RegisterModuleType("uwu_kernel_headers", kernelHeadersFactory)
+	}),
+	android.FixtureMergeMockFs(android.MockFS{
+		"kernel/test/Makefile":                                 []byte("VERSION = 5\nPATCHLEVEL = 15\n"),
+		"kernel/test/include/uapi/linux/types.h":               nil,
+		"kernel/test/arch/arm64/configs/gki_defconfig":         nil,
+		"kernel/test/drivers/foo/foo.c":                        nil,
+		"vendor/uwu/build/tools/clean_headers.sh":              nil,
+		"vendor/uwu/build/tools/merge_dtbs.py":                 nil,
+		"bionic/libc/kernel/tools/clean_header.py":             nil,
+		"prebuilts/clang/host/linux-x86/clang-test/bin/clang":  nil,
+		"prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8/sysroot/usr/include/stdio.h": nil,
+	}),
+)
+
+func TestSeparateDeviceTreeOmitsDuplicateDtbsInKernelImage(t *testing.T) {
+	result := prepareForUwuKernelTest.RunTestWithBp(t, `
+uwu_kernel {
+	name: "kernel",
+	kernel_dir: "kernel/test",
+	kernel_arch: "arm64",
+	image_name: "Image",
+	clang_version: "clang-test",
+	config: {
+		defconfig: "gki_defconfig",
+	},
+	dtb: {
+		enabled: true,
+		qcom_merge: true,
+		target: "dtbs",
+	},
+	dtbo: {
+		enabled: true,
+		target: "dtbs",
+	},
+}
+`)
+	mod := result.ModuleForTests(t, "kernel", "android_arm64_armv8-a")
+	imageCmd := mod.Rule("kernel_image").RuleParams.Command
+	if strings.Contains(imageCmd, " dtbs") {
+		t.Fatalf("expected kernel_image rule to omit duplicate dtbs pass when dtb/dtbo rules are enabled, got:\n%s", imageCmd)
+	}
+	qcomDtCmd := mod.Rule("kernel_qcom_dt").RuleParams.Command
+	if !strings.Contains(qcomDtCmd, " dtbs") {
+		t.Fatalf("expected kernel_qcom_dt rule to build dtbs, got:\n%s", qcomDtCmd)
+	}
+}

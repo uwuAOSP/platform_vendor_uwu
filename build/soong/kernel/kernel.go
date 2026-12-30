@@ -525,10 +525,14 @@ func (m *kernelModule) generateSource(ctx android.ModuleContext) {
 	if m.autofdoProfile.Valid() {
 		actionInputs = append(actionInputs, m.autofdoProfile.Path())
 	}
+	hasSeparateDeviceTreeRule := proptools.Bool(m.properties.Dtb.Enabled) || proptools.Bool(m.properties.Dtbo.Enabled)
 	imageRule := android.NewRuleBuilder(pctx, ctx).SandboxDisabled()
 	imageCmd := imageRule.Command().Text("set -e;").Text(m.makeInvocation(ctx, kernelSource.String(), buildRoot.String(), arch, imageName))
-	imageCmd.Text("&& if [ -d").Text(filepath.Join(kernelSource.String(), "arch", arch, "boot", "dts")).Text("]; then")
-	imageCmd.Text(m.makeInvocation(ctx, kernelSource.String(), buildRoot.String(), arch, "dtbs")).Text("; fi && mkdir -p").Text(filepath.Dir(imageOut.String()))
+	if !hasSeparateDeviceTreeRule && !strings.HasSuffix(imageName, "-dtb") {
+		imageCmd.Text("&& if [ -d").Text(filepath.Join(kernelSource.String(), "arch", arch, "boot", "dts")).Text("]; then")
+		imageCmd.Text(m.makeInvocation(ctx, kernelSource.String(), buildRoot.String(), arch, "dtbs")).Text("; fi")
+	}
+	imageCmd.Text("&& mkdir -p").Text(filepath.Dir(imageOut.String()))
 	imageCmd.Text("&& cp").Text(filepath.Join(buildRoot.String(), "arch", arch, "boot", imageName)).Output(imageOut)
 	imageCmd.Implicit(configOut).Implicits(actionInputs)
 	imageRule.Build("kernel_image", "Kernel image")
