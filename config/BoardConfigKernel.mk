@@ -136,7 +136,7 @@ KERNEL_MAKE_FLAGS :=
 # A standalone kernel build keeps all CPUs. Orchestrators may lower only the
 # nested make width so it can overlap the Android Ninja without doubling the
 # host's runnable compiler count.
-KERNEL_MAKE_FLAGS += -j$${UNI_KERNEL_JOBS:-$(shell getconf _NPROCESSORS_ONLN)}
+KERNEL_MAKE_FLAGS += -j$${MEOW_KERNEL_JOBS:-$(shell getconf _NPROCESSORS_ONLN)}
 
 TOOLS_PATH_OVERRIDE := \
     HIP_PATH=none PERL5LIB=$(BUILD_TOP)/prebuilts/tools-lineage/common/perl-base

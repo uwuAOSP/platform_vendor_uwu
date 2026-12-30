@@ -910,7 +910,7 @@ func (m *kernelModule) useHostLibcSysroot(ctx android.ModuleContext) bool {
 }
 
 func (m *kernelModule) defaultJobsArg(ctx android.ModuleContext) string {
-	jobsArg := fmt.Sprintf("${UNI_KERNEL_JOBS:-%d}", max(1, runtime.NumCPU()))
+	jobsArg := fmt.Sprintf("${MEOW_KERNEL_JOBS:-%d}", max(1, runtime.NumCPU()))
 	if m.properties.Build_jobs != nil {
 		jobs := int(*m.properties.Build_jobs)
 		if jobs < 1 {

@@ -143,7 +143,7 @@ uwu_kernel {
 		"prebuilts/kernel-build-tools/linux-x86/include'",
 		"'HOSTLDFLAGS=--sysroot=",
 		"'CC=/usr/bin/ccache clang'",
-		"-j$${UNI_KERNEL_JOBS:-",
+		"-j$${MEOW_KERNEL_JOBS:-",
 	} {
 		if !strings.Contains(cmd515, needle) {
 			t.Fatalf("expected 5.15 kernel command to contain %q, got:\n%s", needle, cmd515)
@@ -209,7 +209,7 @@ uwu_kernel {
 		"TARGET_BOARD_PLATFORM=kalama python3",
 		"gen_ext_modules_mk.py",
 		"ext_modules.spec",
-		"-j$${UNI_KERNEL_JOBS:-",
+		"-j$${MEOW_KERNEL_JOBS:-",
 		"-f out/soong/.intermediates/kernel/android_arm64_armv8-a/ext_modules.mk all",
 		"-name '*.ko' | sort | while",
 	} {
