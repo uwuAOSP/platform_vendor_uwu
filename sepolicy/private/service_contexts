@@ -1,0 +1,6 @@
+#
+# SPDX-FileCopyrightText: The uwuAOSP Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+com.google.android.moseyservice.IMoseyService/default u:object_r:mosey_service:s0

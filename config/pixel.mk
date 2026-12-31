@@ -8,6 +8,3 @@ $(call inherit-product, vendor/pixel/configs/products/gms.mk)
 
 # Pixel Sounds
 $(call inherit-product, vendor/pixel/sounds/products/sounds.mk)
-
-# Pixel ThemePicker
-$(call inherit-product, vendor/pixel/themepicker/products/themepicker.mk)

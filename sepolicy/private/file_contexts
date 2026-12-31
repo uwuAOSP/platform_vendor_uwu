@@ -1,2 +1,5 @@
 # OTA packages
 /data/uwuaosp_updates(/.*)?             u:object_r:ota_package_file:s0
+
+# Quick Share extension
+/system_ext/bin/mosey_server            u:object_r:mosey_server_exec:s0

@@ -1,0 +1,16 @@
+#
+# SPDX-FileCopyrightText: The uwuAOSP Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+type mosey_app, domain, coredomain;
+
+app_domain(mosey_app)
+net_domain(mosey_app)
+binder_use(mosey_app)
+
+allow mosey_app app_api_service:service_manager find;
+allow mosey_app radio_service:service_manager find;
+
+binder_call(mosey_app, mosey_server)
+allow mosey_app mosey_service:service_manager find;

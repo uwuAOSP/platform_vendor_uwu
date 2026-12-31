@@ -1,0 +1,37 @@
+#
+# SPDX-FileCopyrightText: The uwuAOSP Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+type mosey_server, domain, coredomain;
+type mosey_server_exec, system_file_type, exec_type, file_type;
+
+init_daemon_domain(mosey_server)
+binder_use(mosey_server)
+add_service(mosey_server, mosey_service)
+
+allow mosey_server dumpstate:fd use;
+allow mosey_server dumpstate:fifo_file write;
+
+allow mosey_server self:capability { net_admin net_raw };
+r_dir_file(mosey_server, sysfs_net)
+
+allow mosey_server self:udp_socket { create ioctl };
+allowxperm mosey_server self:udp_socket ioctl { 0x8913 0x8914 0x8916 0x8922 0x8924 0x8936 0x8946 0x8994 0x89f1 };
+
+allow mosey_server self:unix_dgram_socket ioctl;
+allowxperm mosey_server self:unix_dgram_socket ioctl { 0x8913 0x8914 0x8946 0x8994 };
+
+allow mosey_server self:packet_socket create_socket_perms;
+allowxperm mosey_server self:packet_socket ioctl { 0x8913 0x8927 0x8933 };
+
+allow mosey_server self:netlink_route_socket { create read write nlmsg_read nlmsg_write nlmsg_readpriv nlmsg_getneigh };
+allow mosey_server self:netlink_netfilter_socket create;
+
+allow mosey_server tun_device:chr_file rw_file_perms;
+allowxperm mosey_server tun_device:chr_file ioctl { 0x54ca 0x54d2 };
+allow mosey_server self:tun_socket create;
+
+allow mosey_server self:netlink_generic_socket create_socket_perms_no_ioctl;
+allow mosey_server self:netlink_generic_socket ioctl;
+allowxperm mosey_server self:netlink_generic_socket ioctl { 0x8946 };

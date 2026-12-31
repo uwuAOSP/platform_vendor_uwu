@@ -34,7 +34,6 @@ PRODUCT_PACKAGES += \
     uwuShare \
     Kotj \
     uwuPrism2 \
-    ThemePicker \
     uwuTWSSpace \
     uwuIntelligence
 
