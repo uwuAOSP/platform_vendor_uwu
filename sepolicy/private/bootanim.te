@@ -1,0 +1,9 @@
+#
+# SPDX-FileCopyrightText: The uwuAOSP Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+# Allow bootanimation to read Volume Down key events and logd for live boot log HUD.
+allow bootanim input_device:dir r_dir_perms;
+allow bootanim input_device:chr_file r_file_perms;
+unix_socket_connect(bootanim, logdr, logd)

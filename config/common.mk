@@ -156,7 +156,8 @@ endif
 $(call soong_config_set,uwu_bootanimation,resolution,$(or $(TARGET_BOOT_ANIMATION_RES),$(TARGET_SCREEN_WIDTH),1080))
 
 PRODUCT_PACKAGES += \
-    bootanimation_uwu
+    bootanimation_uwu \
+    JetBrainsMono-Regular.ttf
 
 # Face Unlock
 ifneq ($(TARGET_USES_NATIVE_FACEUNLOCK),true)
