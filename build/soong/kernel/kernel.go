@@ -15,6 +15,7 @@
 package kernel
 
 import (
+	"bytes"
 	"fmt"
 	"path/filepath"
 	"runtime"
@@ -23,12 +24,63 @@ import (
 	"strings"
 
 	"github.com/google/blueprint"
+	"github.com/google/blueprint/gobtools"
 	"github.com/google/blueprint/proptools"
 
 	"android/soong/android"
 	platformkernel "android/soong/kernel"
 	"android/soong/phony"
 )
+
+// KernelBuildInfo exposes a source uwu_kernel's Kbuild invocation and staging
+// state so external out-of-tree modules (such as uwu_ksu) can compile against
+// the exact same kernel build tree and toolchain without modifying uwu_kernel.
+type KernelBuildInfo struct {
+	MakeCommandPrefix string
+	BuildRoot         string
+	Dependency        android.Path
+}
+
+var kernelBuildInfoGobRegId int16
+
+func init() {
+	kernelBuildInfoGobRegId = gobtools.RegisterType(func() gobtools.CustomDec { return new(KernelBuildInfo) })
+}
+
+func (k KernelBuildInfo) GetTypeId() int16 {
+	return kernelBuildInfoGobRegId
+}
+
+func (k KernelBuildInfo) Encode(ctx gobtools.EncContext, buf *bytes.Buffer) error {
+	if err := gobtools.EncodeString(buf, k.MakeCommandPrefix); err != nil {
+		return err
+	}
+	if err := gobtools.EncodeString(buf, k.BuildRoot); err != nil {
+		return err
+	}
+	return gobtools.EncodeInterface(ctx, buf, k.Dependency)
+}
+
+func (k *KernelBuildInfo) Decode(ctx gobtools.EncContext, buf *bytes.Reader) error {
+	if err := gobtools.DecodeString(buf, &k.MakeCommandPrefix); err != nil {
+		return err
+	}
+	if err := gobtools.DecodeString(buf, &k.BuildRoot); err != nil {
+		return err
+	}
+	val, err := gobtools.DecodeInterface(ctx, buf)
+	if err != nil {
+		return err
+	}
+	if val == nil {
+		k.Dependency = nil
+	} else {
+		k.Dependency = val.(android.Path)
+	}
+	return nil
+}
+
+var KernelBuildInfoProvider = blueprint.NewProvider[KernelBuildInfo]()
 
 type configProperties struct {
 	Defconfig     *string
@@ -574,7 +626,14 @@ func (m *kernelModule) generateSource(ctx android.ModuleContext) {
 	}
 	if proptools.Bool(m.properties.Modules.Enabled) {
 		m.modules = android.OptionalPathForPath(m.buildModules(ctx, kernelSource.String(), buildRoot.String(), arch, treeDependency, actionInputs))
+		treeDependency = m.modules.Path()
 	}
+
+	android.SetProvider(ctx, KernelBuildInfoProvider, KernelBuildInfo{
+		MakeCommandPrefix: m.makeInvocation(ctx, kernelSource.String(), buildRoot.String(), arch, ""),
+		BuildRoot:         buildRoot.String(),
+		Dependency:        treeDependency,
+	})
 }
 
 func (m *kernelModule) configureAutofdo(ctx android.ModuleContext, kernelDir, arch string) {

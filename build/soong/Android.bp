@@ -23,6 +23,7 @@ bootstrap_go_package {
     pkgPath: "uwu/soong/kernel",
     deps: [
         "blueprint",
+        "blueprint-gobtools",
         "blueprint-pathtools",
         "blueprint-proptools",
         "soong",
@@ -36,6 +37,22 @@ bootstrap_go_package {
     ],
     testSrcs: [
         "kernel/kernel_test.go",
+    ],
+    pluginFor: ["soong_build"],
+}
+
+bootstrap_go_package {
+    name: "soong-uwu-ksu",
+    pkgPath: "uwu/soong/ksu",
+    deps: [
+        "blueprint",
+        "blueprint-proptools",
+        "soong",
+        "soong-android",
+        "soong-uwu-kernel",
+    ],
+    srcs: [
+        "ksu/ksu.go",
     ],
     pluginFor: ["soong_build"],
 }
