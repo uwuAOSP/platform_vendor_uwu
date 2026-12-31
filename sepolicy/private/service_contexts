@@ -3,4 +3,5 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+uwu_bgm                                   u:object_r:uwu_bgm_service:s0
 com.google.android.moseyservice.IMoseyService/default u:object_r:mosey_service:s0

@@ -3,4 +3,5 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+type uwu_bgm_service, system_server_service, service_manager_type;
 type mosey_service, service_manager_type;

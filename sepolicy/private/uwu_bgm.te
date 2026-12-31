@@ -1,0 +1,10 @@
+#
+# SPDX-FileCopyrightText: The uwuAOSP Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+# uwuAOSP Background Manager v2 service access
+allow system_server uwu_bgm_service:service_manager { add find };
+allow platform_app uwu_bgm_service:service_manager find;
+allow priv_app uwu_bgm_service:service_manager find;
+allow system_app uwu_bgm_service:service_manager find;
