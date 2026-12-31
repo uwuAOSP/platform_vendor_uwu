@@ -80,13 +80,19 @@ func (p *prebuiltImage) GenerateAndroidBuildActions(ctx android.ModuleContext) {
 			Implicit(srcPath).
 			Text("&& cp").Text(checkCmd.PathForInput(srcPath)).Output(outputPath)
 	} else {
-		builder.Command().Text("cp").Text(srcPath.String()).Implicit(srcPath).Output(outputPath)
+		builder.Command().Text("cp").Input(srcPath).Output(outputPath)
 	}
 	builder.Build("copy_prebuilt_image", "copy prebuilt image")
 
 	p.outputPath = outputPath
 	p.installDir = android.PathForModuleInPartitionInstall(ctx, "")
+	ctx.InstallFile(p.installDir, filename, outputPath)
 	ctx.SetOutputFiles(android.Paths{outputPath}, "")
+
+	moduleInfoJSON := ctx.ModuleInfoJSON()
+	moduleInfoJSON.Class = []string{"ETC"}
+	moduleInfoJSON.SystemSharedLibs = []string{"none"}
+	moduleInfoJSON.Tags = []string{"optional"}
 }
 
 func (p *prebuiltImage) AndroidMkEntries() []android.AndroidMkEntries {
