@@ -1,0 +1,15 @@
+#
+# SPDX-FileCopyrightText: The uwuAOSP Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+type uwu_boot_terminal, domain, coredomain;
+
+# Use the slave PTY opened by bootanimation as stdin, stdout and stderr.
+allow uwu_boot_terminal bootanim:fd use;
+allow uwu_boot_terminal bootanim_devpts:chr_file { getattr ioctl read write };
+allowxperm uwu_boot_terminal bootanim_devpts:chr_file ioctl unpriv_tty_ioctls;
+
+# Support shell builtins and system toolbox commands within this domain.
+allow uwu_boot_terminal system_file:dir r_dir_perms;
+allow uwu_boot_terminal { shell_exec toolbox_exec }:file rx_file_perms;
