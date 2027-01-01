@@ -382,3 +382,8 @@ function build_kernel() {
     chmod -x "${target_kernel_dir}/"*
     echo "Kernel build output copied to ${target_kernel_dir}/"
 }
+
+# AOSP only discovers vendorsetup.sh under device, vendor and product.
+if [ "${UWU_TEST_FEATURES:-}" = true ]; then
+    bash "$ANDROID_BUILD_TOP/packages/apps/uwuIntelligence/uwuAssistant/vendorsetup.sh"
+fi

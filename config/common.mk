@@ -37,6 +37,15 @@ PRODUCT_PACKAGES += \
     uwuTWSSpace \
     uwuIntelligence
 
+# Export UWU_TEST_FEATURES=true before sourcing build/envsetup.sh to restore
+# the assistant's split voice model and enable the experimental Moment gestures.
+ifeq ($(UWU_TEST_FEATURES),true)
+PRODUCT_SYSTEM_EXT_PROPERTIES += ro.uwu.test_features=true
+PRODUCT_PACKAGES += \
+    uwuAssistant \
+    UwuTestAssistantOverlay
+endif
+
 # Lineage interfaces
 PRODUCT_PACKAGES += \
     framework_compatibility_matrix.lineage.xml

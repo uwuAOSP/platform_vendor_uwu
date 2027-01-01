@@ -1,0 +1,9 @@
+//
+// SPDX-FileCopyrightText: The uwuAOSP Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+runtime_resource_overlay {
+    name: "UwuTestAssistantOverlay",
+    product_specific: true,
+}

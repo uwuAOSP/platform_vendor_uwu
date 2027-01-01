@@ -1,0 +1,9 @@
+<!--
+    SPDX-FileCopyrightText: The uwuAOSP Project
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="config_defaultAssistant" translatable="false">org.uwuaosp.assistant</string>
+    <integer name="config_longPressOnPowerBehavior">5</integer>
+    <integer name="config_keyChordPowerVolumeUp">2</integer>
+</resources>
