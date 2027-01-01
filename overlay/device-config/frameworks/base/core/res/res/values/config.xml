@@ -240,8 +240,8 @@
         <!-- Pixel Launcher -->
         <item>launcher/enable_keyboard_transition_sync=true</item>
         <item>launcher/ENABLE_LOCAL_RECOMMENDED_WIDGETS_FILTER=true</item>
-        <item>launcher/ENABLE_LONG_PRESS_NAV_HANDLE=true</item>
-        <item>launcher/ENABLE_LONG_PRESS_NAV_HANDLE_MPR=true</item>
+        <item>launcher/ENABLE_LONG_PRESS_NAV_HANDLE=false</item>
+        <item>launcher/ENABLE_LONG_PRESS_NAV_HANDLE_MPR=false</item>
         <item>launcher/enable_one_search=true</item>
         <item>launcher/ENABLE_QUICK_LAUNCH_V2=true</item>
         <item>launcher/enable_quick_launch_v2=true</item>
@@ -261,8 +261,8 @@
         <item>launcher/LPNH_TIMEOUT_MS=400</item>
         <item>launcher/ANIMATE_LPNH=true</item>
         <item>launcher/SHRINK_NAV_HANDLE_ON_PRESS=true</item>
-        <item>launcher/press_hold_nav_handle_to_search=true</item>
-        <item>launcher/press_hold_nav_handle_to_search_mpr=true</item>
+        <item>launcher/press_hold_nav_handle_to_search=false</item>
+        <item>launcher/press_hold_nav_handle_to_search_mpr=false</item>
         <item>launcher/show_search_educard_qsb=true</item>
         <item>launcher/show_three_dot_menu_qsb=true</item>
         <item>launcher/use_app_search_for_web=true</item>
