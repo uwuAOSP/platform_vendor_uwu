@@ -577,11 +577,19 @@ func (m *kernelModule) generateSource(ctx android.ModuleContext) {
 		}
 	}
 	m.applyLto(configCmd, kernelSource.String(), configOut.String())
+	absConfigOut := absolutePath(configOut.String())
 	for _, override := range m.properties.Config.Overrides {
-		configCmd.Text("&& printf '%s\\n'").Text(proptools.ShellEscape(override)).Text(">>").Text(configOut.String())
+		configCmd.Text("&& printf '%s\\n'").Text(proptools.ShellEscape(override)).Text(">>").Text(absConfigOut)
 	}
 	if len(m.properties.Config.Overrides) > 0 {
 		configCmd.Text("&&").Text(m.makeInvocation(ctx, kernelSource.String(), buildRoot.String(), arch, "olddefconfig"))
+	}
+	// Re-append overrides after the final olddefconfig: private keys that are not
+	// in the main-tree Kconfig would otherwise be dropped by olddefconfig.
+	// The cwd at this point in the command chain is the build root, so the
+	// absolute path is required here.
+	for _, override := range m.properties.Config.Overrides {
+		configCmd.Text("&& printf '%s\\n'").Text(proptools.ShellEscape(override)).Text(">>").Text(absConfigOut)
 	}
 	configCmd.ImplicitOutput(configOut).Implicits(configInputs).Implicits(inputs)
 	configRule.Build("kernel_config", "Kernel config")
