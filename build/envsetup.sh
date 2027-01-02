@@ -383,7 +383,7 @@ function build_kernel() {
     echo "Kernel build output copied to ${target_kernel_dir}/"
 }
 
-# AOSP only discovers vendorsetup.sh under device, vendor and product.
-if [ "${UWU_TEST_FEATURES:-}" = true ]; then
-    bash "$ANDROID_BUILD_TOP/packages/apps/uwuIntelligence/uwuAssistant/vendorsetup.sh"
+# Restore the split assistant model before Soong scans the assets.
+if [ -f "$ANDROID_BUILD_TOP/packages/apps/uwuIntelligence/uwuAssistant/vendorsetup.sh" ]; then
+    bash "$ANDROID_BUILD_TOP/packages/apps/uwuIntelligence/uwuAssistant/vendorsetup.sh" || return 1
 fi

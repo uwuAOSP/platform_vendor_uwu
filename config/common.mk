@@ -37,10 +37,12 @@ PRODUCT_PACKAGES += \
     uwuTWSSpace \
     uwuIntelligence
 
-# Export UWU_TEST_FEATURES=true before sourcing build/envsetup.sh to restore
-# the assistant's split voice model and enable the experimental Moment gestures.
-ifeq ($(UWU_TEST_FEATURES),true)
-PRODUCT_SYSTEM_EXT_PROPERTIES += ro.uwu.test_features=true
+# Ship the assistant and its default role overlay together with the Java flag.
+# The standard cp2a release includes this value set.
+ifneq (,$(filter aconfig_value_set-uwu-assistant,$(RELEASE_ACONFIG_VALUE_SETS)))
+ifeq (,$(wildcard packages/apps/uwuIntelligence/uwuAssistant/assets/zipformer/encoder.int8.onnx))
+$(error Missing uwuAssistant voice model. Run source build/envsetup.sh to restore it)
+endif
 PRODUCT_PACKAGES += \
     uwuAssistant \
     UwuTestAssistantOverlay

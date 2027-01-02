@@ -31,3 +31,15 @@ aconfig_values {
         "android.content.pm/*_flag_values.textproto",
     ],
 }
+
+// Keep image selection and the read-only assistant flag on the same value set.
+aconfig_value_set {
+    name: "aconfig_value_set-uwu-assistant",
+    values: ["aconfig-values-uwu-assistant-org.uwuaosp.intelligence.flags-all"],
+}
+
+aconfig_values {
+    name: "aconfig-values-uwu-assistant-org.uwuaosp.intelligence.flags-all",
+    package: "org.uwuaosp.intelligence.flags",
+    srcs: ["org.uwuaosp.intelligence.flags/uwu_assistant_flag_values.textproto"],
+}
